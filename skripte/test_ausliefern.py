@@ -140,8 +140,9 @@ alt_basis = ausliefern.BASIS
 try:
     os.makedirs(os.path.join(d, "web"))
     os.makedirs(os.path.join(d, "daten"))
-    with open(os.path.join(d, "web", "index.html"), "w") as f:
-        f.write("<html>probe</html>")
+    for _n in ("index.html", "bisher.html", "bewerten-berlin.html"):
+        with open(os.path.join(d, "web", _n), "w") as f:
+            f.write("<html>probe %s</html>" % _n)
     subprocess.run(["git", "init", "-q", "-b", "main", d], check=True)
     subprocess.run(["git", "-C", d, "remote", "add", "origin",
                     "file:///gibt/es/nicht"], check=True)
@@ -210,7 +211,7 @@ def baue_in(d):
     alt = ausliefern.BASIS
     ausliefern.BASIS = d
     try:
-        prognose, fl = ausliefern.baue(False)
+        prognose, fl = ausliefern.baue()
         return prognose, fl, None
     except SystemExit as ex:
         return None, None, ex
@@ -493,6 +494,30 @@ e = veroeffentliche_in(alle, zweig="vorschau")
 pruefe(e["ende"] is None and len(e["pushs"]) == 1
        and e["pushs"][0]["zweig"] == "vorschau",
        "Gegenprobe: ein harmloser anderer Zweigname laeuft durch")
+
+print("\n10. T-0091: ohne Pflichtseite kein Push")
+# Regression: gh-pages wird mit genau den Seiten aus web/ neu geschrieben.
+# Fehlt index.html (frischer Klon, gitignoriert), war die Prognoseseite nach
+# dem Push aus dem Netz.  Gemessen am gebauten Zweig-Commit, nicht am Text.
+for weg in ("index.html", "bisher.html", "bewerten-berlin.html"):
+    teil = {n: v for n, v in alle.items() if n != weg and not (
+        weg.startswith("bewerten-") and n.startswith("bewerten-"))}
+    e = veroeffentliche_in(teil)
+    pruefe(e["ende"] is not None and "Pflichtseite fehlt" in str(e["ende"].code)
+           and not e["pushs"] and e["stempel"] is None,
+           "ohne %s: Abbruch mit Grund, kein Push, kein Stempel (%s)"
+           % (weg, e["ende"].code if e["ende"] else None))
+
+print("\n11. T-0091: Fingerabdruck kennt die Dateinamen")
+# Zwei Bewertungsseiten tauschen den Inhalt: dieselben Bytes in derselben
+# Reihenfolge, aber eine andere Seite.  Vorher: gleicher Hash, kein Push.
+a1 = dict(alle, **{"bewerten-berlin.html": "AB", "bewerten-bilbao.html": "C"})
+a2 = dict(alle, **{"bewerten-berlin.html": "A", "bewerten-bilbao.html": "BC"})
+e1 = veroeffentliche_in(a1)
+e2 = veroeffentliche_in(a2, stempel_vorher=e1["stempel"])
+pruefe(e1["stempel"] and e2["stempel"] != e1["stempel"]
+       and len(e2["pushs"]) == 1,
+       "verschobene Grenze zwischen zwei Seiten: neuer Fingerabdruck, Push")
 
 print("")
 if fehler:
