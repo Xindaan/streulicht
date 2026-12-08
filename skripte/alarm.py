@@ -175,6 +175,82 @@ def schreibe_archiv(name, tag, fenster, init, jetzt, kfg, abende):
     return ziel, os.path.getsize(ziel)
 
 
+# --- Zweiter Weg: WeatherNext 3 aus einer Uebergabedatei (T-0072) ------
+#
+# Zuschnitt (a) vom 08.09.2026: die Faecherextraktion laeuft in us-east1
+# (skripte/wn3.py), der Mac liest nur eine kleine JSON-Datei.  Abgeholt wird
+# sie von einem eigenen Schritt; hier wird sie NUR gelesen.  Form:
+#   {"modell": "weathernext3", "lauf": "<ISO-Init UTC>", "gitter": 0.25,
+#    "zellen": {"<i>,<j>": {"time": [...], "<feldname>": [...], ...}}}
+# Je Zelle genau das, was wn3.abfrage() liefert - dieselbe Form wie Open-Meteo.
+WN3 = "weathernext3"
+WN3_UEBERGABE = ("daten", "wn3", "faecher.json")
+
+
+class WN3Luecke(RuntimeError):
+    """Die Uebergabedatei deckt die angefragten Zellen/Variablen nicht ab."""
+
+
+def _wn3_datei():
+    pfad = os.path.join(BASIS, *WN3_UEBERGABE)
+    try:
+        with open(pfad) as f:
+            d = json.load(f)
+    except (OSError, ValueError) as ex:
+        raise WN3Luecke("Uebergabe %s unlesbar (%s: %s)"
+                        % (pfad, type(ex).__name__, ex))
+    if d.get("modell") != WN3:
+        raise WN3Luecke("Uebergabe ist fuer Modell %r" % d.get("modell"))
+    if d.get("gitter") != GITTER:
+        raise WN3Luecke("Uebergabe auf Gitter %r, alarm.py rechnet auf %r"
+                        % (d.get("gitter"), GITTER))
+    return d
+
+
+def wn3_abfrage(zellen, variablen):
+    """Wie abfrage(), aber aus der WN3-Uebergabedatei.  Kein Netz.
+
+    Fehlende Zellen oder Variablen sind ein LAUTER Fehler (Review wn3#F6):
+    `score()` renormiert die Gewichte ueber fehlende Zellen still - ein
+    Faecher mit Loch saehe aus wie ein vollstaendiger.  Die Extraktion kennt
+    die stromauf versetzten Pass-2-Zellen nicht von selbst; wer sie nicht
+    mitliefert, soll es hier erfahren, nicht an falschen Wahrscheinlichkeiten.
+    """
+    d = _wn3_datei()
+    aus, fehlt = {}, []
+    for z in sorted(zellen):
+        h = d["zellen"].get("%d,%d" % z)
+        if h is None:
+            fehlt.append("%d,%d" % z)
+            continue
+        for v in variablen:
+            if not any(k == v or k.startswith(v + "_member") for k in h):
+                fehlt.append("%d,%d:%s" % (z[0], z[1], v))
+        aus[z] = h
+    if fehlt:
+        raise WN3Luecke("Uebergabe ohne %d Eintraege, z.B. %s"
+                        % (len(fehlt), ", ".join(fehlt[:5])))
+    melde("   WN3-Uebergabe: %d Zellen, Lauf %s" % (len(aus), d.get("lauf")))
+    return aus
+
+
+def schwelle_passt(kfg):
+    """s* ist modellspezifisch (T-0072): None, wenn Schwelle und Modell passen.
+
+    `schwelle_score` stammt aus der ECMWF-Klimatologie.  WN3 liegt im Mittel
+    hoeher (08.09.2026: +0,135, n = 11); ein Modellwechsel ohne neue Schwelle
+    haette aus null Ausloesungen drei in elf Abenden gemacht.  Deshalb muss
+    `schwelle_score_modell` ausdruecklich das Modell nennen, fuer das die
+    Schwelle gilt; fehlt der Eintrag, gilt sie fuer ecmwf_ifs025.
+    """
+    gilt = kfg.get("schwelle_score_modell", "ecmwf_ifs025")
+    if gilt != kfg["modell"]:
+        return ("schwelle_score gilt fuer %s, gerechnet wird mit %s - "
+                "erst die Schwelle fuer dieses Modell setzen (T-0072)"
+                % (gilt, kfg["modell"]))
+    return None
+
+
 def modelllauf(modell):
     """Initialisierungszeit des juengsten verfuegbaren Modelllaufs, oder None.
 
@@ -184,6 +260,11 @@ def modelllauf(modell):
     sagt, worauf die Zahlen beruhen.  Zwischen beiden liegen 8,7 Stunden
     (gemessen 18.08.2026).
     """
+    if modell == WN3:
+        try:
+            return _wn3_datei().get("lauf")
+        except Exception:                                        # noqa: BLE001
+            return None
     u = ("https://api.open-meteo.com/data/%s_ensemble/static/meta.json"
          % modell)
     try:
@@ -482,6 +563,8 @@ def _hat_daten(d):
 
 
 def abfrage(zellen, variablen, modell, tage, block=25):
+    if modell == WN3:
+        return wn3_abfrage(zellen, variablen)      # T-0072: zweiter Weg
     aus = {}
     liste = sorted(zellen)
     LAST["variablen"] = max(LAST["variablen"], len(variablen))
@@ -1340,6 +1423,9 @@ def _main():
                   "ein Alarm kann nicht gesendet werden" % _o["name"])
         _o["ntfy_alarm"] = _t
     fan_setzen(kfg)          # T-0057: bricht ab, wenn `faecher` gesetzt ist
+    falsch = schwelle_passt(kfg)
+    if falsch:
+        raise SystemExit(falsch)
     zpfad = os.path.join(BASIS, "daten", "zustand.json")
     zustand = {}
     if os.path.exists(zpfad):
@@ -1437,6 +1523,13 @@ def _main():
         print("=== %s" % ort["anzeige"], flush=True)
         try:
             erg = lauf_ort(ort, kfg, jetzt)
+        except WN3Luecke as ex:
+            # T-0072: wie ein leerer Lauf - nichts buchen, Fenster offen,
+            # Exitcode 1 mit Grund.  Kein Rueckfall auf ECMWF: der liefe mit
+            # der falschen Schwelle (schwelle_passt).
+            melde("   %s: WN3-Uebergabe unbrauchbar - %s" % (name, ex))
+            leer.append(name)
+            continue
         except Kontingent as k:
             # T-0074: die Sperre festhalten, dann wie bisher abbrechen.  Die
             # geholten Bloecke liegen im Blockcache; der erste Tick nach der
