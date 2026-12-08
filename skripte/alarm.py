@@ -52,6 +52,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import logbuch  # noqa: E402
 from netz import warte_auf_netz  # noqa: E402
 from zustandsdatei import aktualisiere, schreibe  # noqa: E402
+import versand  # noqa: E402
 import stufen  # noqa: E402
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -62,7 +63,6 @@ GITTER = 0.25
 SCHICHTEN = ("low", "mid", "high")
 # Repraesentatives Windniveau je Schicht (Schichtmitte)
 WINDNIVEAU = {"low": 925, "mid": 600, "high": 300}
-NTFY = "https://ntfy.sh"
 WOCHENTAG = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
 
@@ -175,6 +175,92 @@ def schreibe_archiv(name, tag, fenster, init, jetzt, kfg, abende):
     return ziel, os.path.getsize(ziel)
 
 
+# --- Zweiter Weg: WeatherNext 3 aus einer Uebergabedatei (T-0072) ------
+#
+# Zuschnitt (a) vom 08.09.2026: die Faecherextraktion laeuft in us-east1
+# (skripte/wn3.py), der Mac liest nur eine kleine JSON-Datei.  Abgeholt wird
+# sie von einem eigenen Schritt; hier wird sie NUR gelesen.  Form:
+#   {"modell": "weathernext3", "lauf": "<ISO-Init UTC>", "gitter": 0.25,
+#    "zellen": {"<i>,<j>": {"time": [...], "<feldname>": [...], ...}}}
+# Je Zelle genau das, was wn3.abfrage() liefert - dieselbe Form wie Open-Meteo.
+WN3 = "weathernext3"
+WN3_UEBERGABE = ("daten", "wn3", "faecher.json")
+WN3_MAX_ALTER_H = 24        # aelter: kein Lauf aus dieser Datei
+
+
+class WN3Luecke(RuntimeError):
+    """Die Uebergabedatei deckt die angefragten Zellen/Variablen nicht ab."""
+
+
+def _wn3_datei():
+    pfad = os.path.join(BASIS, *WN3_UEBERGABE)
+    try:
+        with open(pfad) as f:
+            d = json.load(f)
+    except (OSError, ValueError) as ex:
+        raise WN3Luecke("Uebergabe %s unlesbar (%s: %s)"
+                        % (pfad, type(ex).__name__, ex))
+    if d.get("modell") != WN3:
+        raise WN3Luecke("Uebergabe ist fuer Modell %r" % d.get("modell"))
+    if d.get("gitter") != GITTER:
+        raise WN3Luecke("Uebergabe auf Gitter %r, alarm.py rechnet auf %r"
+                        % (d.get("gitter"), GITTER))
+    return d
+
+
+def wn3_abfrage(zellen, variablen):
+    """Wie abfrage(), aber aus der WN3-Uebergabedatei.  Kein Netz.
+
+    Fehlende Zellen oder Variablen sind ein LAUTER Fehler (Review wn3#F6):
+    `score()` renormiert die Gewichte ueber fehlende Zellen still - ein
+    Faecher mit Loch saehe aus wie ein vollstaendiger.  Die Extraktion kennt
+    die stromauf versetzten Pass-2-Zellen nicht von selbst; wer sie nicht
+    mitliefert, soll es hier erfahren, nicht an falschen Wahrscheinlichkeiten.
+    """
+    d = _wn3_datei()
+    aus, fehlt = {}, []
+    for z in sorted(zellen):
+        h = d["zellen"].get("%d,%d" % z)
+        if h is None:
+            fehlt.append("%d,%d" % z)
+            continue
+        for v in variablen:
+            if not any(k == v or k.startswith(v + "_member") for k in h):
+                fehlt.append("%d,%d:%s" % (z[0], z[1], v))
+        aus[z] = h
+    if fehlt:
+        raise WN3Luecke("Uebergabe ohne %d Eintraege, z.B. %s"
+                        % (len(fehlt), ", ".join(fehlt[:5])))
+    # Gate 08.12.2026: eine alte Datei lieferte dt_h bis 66 h, ohne Fehler.
+    try:
+        alter = (datetime.now(timezone.utc)
+                 - datetime.fromisoformat(d["lauf"])).total_seconds() / 3600
+    except (KeyError, TypeError, ValueError):
+        raise WN3Luecke("Uebergabe ohne lesbaren Lauf (%r)" % d.get("lauf"))
+    if alter > WN3_MAX_ALTER_H:
+        raise WN3Luecke("Uebergabe-Lauf %s ist %.0f h alt (Grenze %d h)"
+                        % (d["lauf"], alter, WN3_MAX_ALTER_H))
+    melde("   WN3-Uebergabe: %d Zellen, Lauf %s" % (len(aus), d.get("lauf")))
+    return aus
+
+
+def schwelle_passt(kfg):
+    """s* ist modellspezifisch (T-0072): None, wenn Schwelle und Modell passen.
+
+    `schwelle_score` stammt aus der ECMWF-Klimatologie.  WN3 liegt im Mittel
+    hoeher (08.09.2026: +0,135, n = 11); ein Modellwechsel ohne neue Schwelle
+    haette aus null Ausloesungen drei in elf Abenden gemacht.  Deshalb muss
+    `schwelle_score_modell` ausdruecklich das Modell nennen, fuer das die
+    Schwelle gilt; fehlt der Eintrag, gilt sie fuer ecmwf_ifs025.
+    """
+    gilt = kfg.get("schwelle_score_modell", "ecmwf_ifs025")
+    if gilt != kfg["modell"]:
+        return ("schwelle_score gilt fuer %s, gerechnet wird mit %s - "
+                "erst die Schwelle fuer dieses Modell setzen (T-0072)"
+                % (gilt, kfg["modell"]))
+    return None
+
+
 def modelllauf(modell):
     """Initialisierungszeit des juengsten verfuegbaren Modelllaufs, oder None.
 
@@ -184,6 +270,11 @@ def modelllauf(modell):
     sagt, worauf die Zahlen beruhen.  Zwischen beiden liegen 8,7 Stunden
     (gemessen 18.08.2026).
     """
+    if modell == WN3:
+        try:
+            return _wn3_datei().get("lauf")
+        except Exception:                                        # noqa: BLE001
+            return None
     u = ("https://api.open-meteo.com/data/%s_ensemble/static/meta.json"
          % modell)
     try:
@@ -482,6 +573,8 @@ def _hat_daten(d):
 
 
 def abfrage(zellen, variablen, modell, tage, block=25):
+    if modell == WN3:
+        return wn3_abfrage(zellen, variablen)      # T-0072: zweiter Weg
     aus = {}
     liste = sorted(zellen)
     LAST["variablen"] = max(LAST["variablen"], len(variablen))
@@ -1041,16 +1134,31 @@ def lokalzeit(tag, stunde_utc, zone):
 
 
 def sende(topic, titel, text, prio="default", klick=None):
-    kopf = {"Title": titel.encode("utf-8").decode("latin-1", "replace"),
-            "Priority": prio, "Tags": "sunrise"}
-    # Ein Alarm ohne Ziel ist eine Sackgasse: er sagt "heute abend lohnt es
-    # sich" und laesst den Leser dann selbst die Seite suchen.
-    if klick:
-        kopf["Click"] = klick
-    req = urllib.request.Request(
-        "%s/%s" % (NTFY, topic), data=text.encode("utf-8"), headers=kopf)
-    with urllib.request.urlopen(req, timeout=30) as f:
-        return f.status
+    # T-0090: eine Sendefunktion fuer beide Skripte (versand.py).
+    return versand.sende(topic, titel, text, prio, "sunrise", klick)
+
+
+def ortseintrag(z, name):
+    """Den Eintrag dieses Orts im Zustand, mit `abende` und `alarme`.
+
+    T-0090: `setdefault(name, {...})` griff nur, wenn der Ort ganz fehlte; ein
+    Eintrag ohne `alarme` (von Hand gekuerzt, aelterer Stand) gab KeyError.
+    """
+    e = z.setdefault(name, {})
+    e.setdefault("abende", {})
+    e.setdefault("alarme", {})
+    return e
+
+
+def sende_einmal(zpfad, name, tag, senden, p):
+    """Alarm hoechstens einmal senden und sofort buchen (T-0090).
+
+    Die Mechanik steht in versand.sende_einmal; hier nur die Alarmbuchung.
+    """
+    return versand.sende_einmal(
+        zpfad, name, "alarme", tag, senden,
+        {"gesendet": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+         "p": p})
 
 
 def laufziele(jetzt, kfg, ort):
@@ -1283,24 +1391,35 @@ def _main():
     # versionierten Konfiguration: wer es hat, kann beliebige Pushs schicken.
     # Das Bewertungs-Topic bleibt oeffentlich - es steht ohnehin im Klartext in
     # der ausgelieferten Seite und laesst sich gar nicht verbergen.
-    gpfad = os.path.join(BASIS, "konfig_geheim.json")
-    geheim = {}
-    if os.path.exists(gpfad):
-        with open(gpfad) as f:
-            geheim = json.load(f)
+    # T-0090: kaputte Datei oder fehlender Eintrag legen den Lauf nicht mehr
+    # still; Rueckfall auf das oeffentliche Topic mit Warnzeile, wie in
+    # erinnerung.py.  Vorher brach eine kaputte Datei den Lauf vor jeder
+    # Rechnung ab, und ein fehlender Eintrag endete als KeyError, der als
+    # "Push FEHLGESCHLAGEN" mit Exitcode 0 geloggt wurde - jeden Lauf neu.
+    geheim = versand.lade_geheim(BASIS, melde)
     for _o in kfg["orte"]:
-        _t = (geheim.get("ntfy_alarm") or {}).get(_o["name"])
-        if _t:
-            _o["ntfy_alarm"] = _t
+        _t, _geheim = versand.topic_fuer(_o, geheim, "ntfy_alarm")
+        if not _geheim and _o.get("ntfy_alarm"):
+            continue          # direkt in der Konfiguration gesetzt (Tests)
+        if _t and not _geheim:
+            melde("   WARNUNG %s: kein geheimes Alarm-Topic (ntfy_alarm in "
+                  "konfig_geheim.json) - Alarm geht ueber das oeffentliche "
+                  "Topic" % _o["name"])
+        elif not _t:
+            melde("   WARNUNG %s: weder ntfy_alarm noch ntfy_bewertung - "
+                  "ein Alarm kann nicht gesendet werden" % _o["name"])
+        _o["ntfy_alarm"] = _t
     fan_setzen(kfg)          # T-0057: bricht ab, wenn `faecher` gesetzt ist
+    falsch = schwelle_passt(kfg)
+    if falsch:
+        raise SystemExit(falsch)
     zpfad = os.path.join(BASIS, "daten", "zustand.json")
     zustand = {}
     if os.path.exists(zpfad):
         with open(zpfad) as f:
             zustand = json.load(f)
 
-    jetzt = (datetime.fromisoformat(a.jetzt).replace(tzinfo=timezone.utc)
-             if a.jetzt else datetime.now(timezone.utc))
+    jetzt = versand.jetzt_aus(a.jetzt)      # T-0090: Offset umrechnen
     archive = {}                      # je Ort die Abende fuers Tagesarchiv
     # Welches Fenster bedient dieser Lauf?  Fuer die Buchhaltung am Ende.
     fenster = {}
@@ -1331,7 +1450,9 @@ def _main():
     # ueberschreibt dieser Lauf eine Bewertung, die der Poller in der
     # Zwischenzeit eingesammelt hat - nachgestellt und belegt.
     neue_abende = {}          # {ort: {tag: (eintrag, verlaufszeile)}}
-    neue_alarme = {}          # {ort: {tag: buchung}}
+    # Alarme werden NICHT hier gesammelt, sondern sofort beim Versand gebucht
+    # (T-0090, sende_einmal).
+    push_fehler = []          # T-0090: Abende, deren Push nicht rausging
     # T-0075 (Review alarm#8): Orte, fuer die der Lauf KEINEN einzigen Abend
     # geliefert hat.  Sie werden nicht gebucht - kein `laeufe`-Eintrag, kein
     # frisches `stand.geholt` - und der Lauf endet mit Exitcode 1.  Bis zum
@@ -1389,6 +1510,13 @@ def _main():
         print("=== %s" % ort["anzeige"], flush=True)
         try:
             erg = lauf_ort(ort, kfg, jetzt)
+        except WN3Luecke as ex:
+            # T-0072: wie ein leerer Lauf - nichts buchen, Fenster offen,
+            # Exitcode 1 mit Grund.  Kein Rueckfall auf ECMWF: der liefe mit
+            # der falschen Schwelle (schwelle_passt).
+            melde("   %s: WN3-Uebergabe unbrauchbar - %s" % (name, ex))
+            leer.append(name)
+            continue
         except Kontingent as k:
             # T-0074: die Sperre festhalten, dann wie bisher abbrechen.  Die
             # geholten Bloecke liegen im Blockcache; der erste Tick nach der
@@ -1403,7 +1531,7 @@ def _main():
                   "gebucht, das Fenster bleibt offen" % name)
             leer.append(name)
             continue
-        eintrag = zustand.setdefault(name, {"abende": {}, "alarme": {}})
+        eintrag = ortseintrag(zustand, name)
         archiv_abende = archive.setdefault(name, {})
         meine = neue_abende.setdefault(name, {})
 
@@ -1470,8 +1598,11 @@ def _main():
                 # T-0074 meist aus dem Blockcache) fuer Zahlen, die schon da
                 # waren.  Ein toter Push ist kein toter Lauf.
                 try:
-                    sende(ort["ntfy_alarm"], titel, text, "high",
-                          push_ziel(basis_url, tag))
+                    wie = sende_einmal(
+                        zpfad, name, tag,
+                        lambda: sende(ort["ntfy_alarm"], titel, text, "high",
+                                      push_ziel(basis_url, tag)),
+                        e["p"])
                 except Exception as ex:
                     # NICHT buchen.  Ein Abend, der als gemeldet gilt, ohne
                     # dass eine Meldung ankam, wird durch die Idempotenz-
@@ -1481,11 +1612,10 @@ def _main():
                     melde("     -> Push FEHLGESCHLAGEN (%s: %s) - nicht "
                           "gebucht, naechster Lauf versucht es erneut"
                           % (type(ex).__name__, ex))
+                    push_fehler.append("%s %s" % (name, tag))
                 else:
-                    neue_alarme.setdefault(name, {})[tag] = {
-                        "gesendet": datetime.now(timezone.utc).isoformat(
-                            timespec="seconds"), "p": e["p"]}
-                    print("     -> Push gesendet")
+                    print("     -> Push gesendet" if wie == "gesendet" else
+                          "     -> schon gesendet (paralleler Lauf), uebersprungen")
 
     # Erst NACH erfolgreichem Durchlauf eintragen: ein am Kontingent
     # gestorbener Lauf darf das Fenster fuer heute nicht verbrauchen.
@@ -1515,7 +1645,7 @@ def _main():
             if name in leer:
                 continue                   # T-0075: gescheitert, nicht buchen
             tag = jetzt.astimezone(ZoneInfo(ort.get("zeitzone", "UTC"))).date()
-            eintrag = z.setdefault(name, {"abende": {}, "alarme": {}})
+            eintrag = ortseintrag(z, name)
 
             for t, (e, verlaufszeile) in neue_abende.get(name, {}).items():
                 alt_e = eintrag["abende"].get(t, {})
@@ -1533,9 +1663,6 @@ def _main():
                     verlauf = verlauf[-VERLAUF_MAX:]
                 e["verlauf"] = verlauf
                 eintrag["abende"][t] = e
-
-            for t, buchung in neue_alarme.get(name, {}).items():
-                eintrag["alarme"][t] = buchung
 
             heute = eintrag.setdefault("laeufe", {}).get(str(tag))
             if not isinstance(heute, dict):
@@ -1562,12 +1689,19 @@ def _main():
         # wendet den Merge an und tauscht die Datei per os.replace ein.
         aktualisiere(zpfad, einmerge)
         print("\nZustand: %s" % zpfad)
+    gruende = []
     if leer:
         # Exitcode 1 MIT Grund im Log.  Die Orte mit Ergebnis sind oben
         # schon gebucht; nur die leeren bleiben offen.
-        raise SystemExit("Kein Ergebnis fuer %s - nicht gebucht, das "
-                         "Fenster bleibt offen"
-                         % ", ".join(leer))
+        gruende.append("Kein Ergebnis fuer %s - nicht gebucht, das "
+                       "Fenster bleibt offen" % ", ".join(leer))
+    if push_fehler:
+        # T-0090: wie erinnerung.py (T-0081) - ein Alarm, der nicht rausging,
+        # ist ein Fehler, kein Erfolg.  Gebucht ist oben alles andere.
+        gruende.append("Push nicht gesendet: %s - naechster Lauf versucht "
+                       "es erneut" % ", ".join(push_fehler))
+    if gruende:
+        raise SystemExit("; ".join(gruende))
 
 
 if __name__ == "__main__":

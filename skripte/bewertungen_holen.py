@@ -223,8 +223,11 @@ def main():
     def eintragen(zustand):
         neu = 0
         for ort, nachrichten in post:
-            eintrag = zustand.setdefault(ort["name"],
-                                         {"abende": {}, "alarme": {}})
+            # T-0097: setdefault mit verschachteltem Default greift nur, wenn
+            # der Ort ganz fehlt; ein Eintrag ohne `abende` gab KeyError.
+            eintrag = zustand.setdefault(ort["name"], {})
+            eintrag.setdefault("abende", {})
+            eintrag.setdefault("alarme", {})
             for zeit, m in nachrichten:
                 if m.get("ort") and m["ort"] != ort["name"]:
                     continue

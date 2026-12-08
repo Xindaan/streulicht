@@ -37,6 +37,7 @@ BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import logbuch  # noqa: E402
 import sicherung  # noqa: E402
+from zustandsdatei import schreibe_text  # noqa: E402
 
 # Die Datei, die betrieb/de.greatbelow.streulicht.seite.plist als
 # StandardOutPath setzt (T-0081: Stempel + Rotation).
@@ -51,6 +52,11 @@ PUSH_FRIST = 120
 PUSH_PAUSE = 60
 ZWEIG = "gh-pages"                 # fest verdrahtet, siehe Sicherung oben
 VERBOTEN = {"main", "master", "HEAD"}
+# T-0091: Ohne diese Seiten wird NICHT gepusht.  gh-pages wird bei jedem Push
+# mit genau den Seiten aus web/ neu geschrieben - fehlte eine (frischer Klon,
+# web/index.html ist gitignoriert), war sie danach aus dem Netz.
+PFLICHT = ("index.html", "bisher.html")
+PFLICHT_MUSTER = "bewerten-*.html"         # mindestens eine Bewertungsseite
 
 
 def lauf(*args, **kw):
@@ -82,7 +88,7 @@ def _seitenskript(name):
     return r.returncode, r.stdout, r.stderr
 
 
-def baue(trocken):
+def baue():
     """Alle Seiten erzeugen.  Rueckgabe: (Prognose gebaut?, Fehlerliste).
 
     JEDER Seitenbauer laeuft fuer sich (T-0081, seiten#4/architektur#6).
@@ -210,21 +216,33 @@ def veroeffentliche(trocken, immer=False):
     # Privates - deshalb heissen sie verschieden (siehe skripte/bisher.py).
     if not seiten:
         raise SystemExit("nichts zu veroeffentlichen")
+    fehlt = [n for n in PFLICHT if n not in seiten]
+    if not any(n.startswith("bewerten-") for n in seiten):
+        fehlt.append(PFLICHT_MUSTER)
+    if fehlt:
+        # Lieber die alte Fassung im Netz stehen lassen als eine Seite tilgen.
+        raise SystemExit("Pflichtseite fehlt in web/: %s - kein Push, die "
+                         "ausgelieferte Fassung bleibt stehen"
+                         % ", ".join(fehlt))
     gesamt = sum(os.path.getsize(os.path.join(BASIS, "web", n))
                  for n in seiten)
     print("   %d Seiten, %.1f kB" % (len(seiten), gesamt / 1000.0))
     for n in seiten:
         print("      %s" % n)
-    # Nur pushen, wenn sich wirklich etwas geaendert hat.  Seit der Agent
-    # stuendlich laeuft (der Alarm ist sonnenuntergangsrelativ, also ist
-    # sein Zeitpunkt nicht mehr fest), waeren das sonst 24 Force-Pushs am
-    # Tag mit identischem Inhalt.  Verglichen wird der GEBAUTE Stand, nicht
-    # das Alter von zustand.json: nach einer Codeaenderung aendert sich die
-    # Seite auch ohne neue Zahlen.
+    # Nur pushen, wenn sich wirklich etwas geaendert hat.  Der Agent laeuft
+    # alle 10 Minuten (betrieb/...seite.plist), das waeren sonst 144
+    # Force-Pushs am Tag mit identischem Inhalt.  Verglichen wird der GEBAUTE
+    # Stand, nicht das Alter von zustand.json: nach einer Codeaenderung
+    # aendert sich die Seite auch ohne neue Zahlen.
+    # T-0091: Name und Laenge gehen mit in den Hash.  Vorher nur die Inhalte
+    # hintereinander - eine umbenannte Seite oder eine Grenzverschiebung
+    # zwischen zwei Seiten gab denselben Fingerabdruck und keinen Push.
     h = hashlib.sha256()
     for n in seiten:
         with open(os.path.join(web, n), "rb") as f:
-            h.update(f.read())
+            inhalt = f.read()
+        h.update(("%s\0%d\0" % (n, len(inhalt))).encode("utf-8"))
+        h.update(inhalt)
     fingerabdruck = h.hexdigest()
     stempel = os.path.join(BASIS, "daten", ".ausgeliefert")
     vorher = ""
@@ -254,8 +272,9 @@ def veroeffentliche(trocken, immer=False):
              "-c", "user.email=noreply@streulicht.invalid",
              "commit", "-q", "-m", "Seiten", cwd=tmp)
         pushe(fern, tmp)
-        with open(stempel, "w") as f:
-            f.write(fingerabdruck + "\n")
+        # Atomar (T-0091): ein halb geschriebener Stempel liesse den naechsten
+        # Tick einmal unnoetig pushen - harmlos, aber vermeidbar.
+        schreibe_text(stempel, fingerabdruck + "\n")
         print("   nach %s gepusht (Wegwerfzweig, ein Commit)" % ZWEIG)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -312,7 +331,7 @@ def main():
             print("   FEHLER: " + f)
     print("Bauen ...")
     ein_ort_pruefen()
-    _, baufehler = baue(a.trocken)
+    _, baufehler = baue()
     fehler += baufehler
     print("Veroeffentlichen ...")
     try:

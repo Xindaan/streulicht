@@ -33,7 +33,6 @@ import json
 import os
 import sys
 import urllib.parse
-import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -42,13 +41,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sonnen.geometrie import sonnenuntergang  # noqa: E402
 import logbuch  # noqa: E402
 from netz import warte_auf_netz  # noqa: E402
-from zustandsdatei import aktualisiere, lade  # noqa: E402
+from zustandsdatei import lade  # noqa: E402
+import versand  # noqa: E402
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Die Datei, die betrieb/de.greatbelow.streulicht.erinnerung.plist als
 # StandardOutPath setzt (T-0081: Stempel + Rotation).
 LOGDATEI = os.path.join(BASIS, "daten", "erinnerung.log")
-NTFY = "https://ntfy.sh"
 # Fenster nach Sonnenuntergang, in dem gefragt wird.  Frueher waere zu frueh
 # (das Farbenspiel kommt erst nach dem Untergang - Cirrus glueht rund 28 min
 # weiter), spaeter verliert man Leute an den Abend.
@@ -109,25 +108,6 @@ def gezogen(ort_name, tag, pro_woche):
     return wochentag in ordnung[:pro_woche]
 
 
-def lade_geheim(basis):
-    """Liest konfig_geheim.json (gitignoriert); fehlt sie oder ist sie kaputt: {}.
-
-    Ein Fehler hier darf die Erinnerung nicht stillegen - sie faellt dann auf
-    das oeffentliche Topic zurueck (mit Warnzeile), so wie bis T-0077 immer.
-    """
-    pfad = os.path.join(basis, "konfig_geheim.json")
-    try:
-        with open(pfad) as f:
-            g = json.load(f)
-    except FileNotFoundError:
-        return {}
-    except (OSError, ValueError) as ex:
-        print("   WARNUNG konfig_geheim.json unlesbar (%s: %s)"
-              % (type(ex).__name__, ex))
-        return {}
-    return g if isinstance(g, dict) else {}
-
-
 def erinnerungs_topic(ort, geheim):
     """(Topic, geheim?) fuer die Abenderinnerung dieses Orts.
 
@@ -141,21 +121,12 @@ def erinnerungs_topic(ort, geheim):
     fuer den Poller).  Fehlt der Eintrag, laeuft es wie bisher ueber das
     oeffentliche Topic - mit Warnzeile, damit es nicht still so bleibt.
     """
-    je_ort = geheim.get("ntfy_erinnerung")
-    t = je_ort.get(ort["name"]) if isinstance(je_ort, dict) else None
-    if isinstance(t, str) and t.strip():
-        return t.strip(), True
-    return ort.get("ntfy_bewertung"), False
+    return versand.topic_fuer(ort, geheim, "ntfy_erinnerung")
 
 
 def sende(topic, titel, text, klick=None):
-    kopf = {"Title": titel.encode("utf-8"), "Tags": "sunny", "Priority": "low"}
-    if klick:
-        kopf["Click"] = klick
-    r = urllib.request.Request("%s/%s" % (NTFY, topic),
-                               data=text.encode("utf-8"), headers=kopf)
-    with urllib.request.urlopen(r, timeout=30) as f:
-        f.read()
+    # T-0090: eine Sendefunktion fuer beide Skripte (versand.py).
+    return versand.sende(topic, titel, text, "low", "sunny", klick)
 
 
 def main():
@@ -172,10 +143,9 @@ def main():
     # am Ende unter Sperre gegen den frischen Stand - der Versand liegt
     # dazwischen und darf die Datei nicht blockieren.
     zustand = lade(zpfad)
-    geheim = lade_geheim(BASIS)      # T-0077: geheimes Erinnerungs-Topic
+    geheim = versand.lade_geheim(BASIS)  # T-0077: geheimes Erinnerungs-Topic
 
-    jetzt = (datetime.fromisoformat(a.jetzt).replace(tzinfo=timezone.utc)
-             if a.jetzt else datetime.now(timezone.utc))
+    jetzt = versand.jetzt_aus(a.jetzt)      # T-0090: Offset umrechnen
     basis_url = (kfg.get("seiten_basis") or "").rstrip("/")
     gesendet = 0
     gebucht = []                  # [(ort, tag)] - was wirklich rausging
@@ -211,8 +181,8 @@ def main():
             print("   %s: ausserhalb des Fensters" % ort["name"])
             continue
 
-        eintrag = zustand.setdefault(ort["name"], {"abende": {}, "alarme": {}})
-        erinnert = eintrag.setdefault("erinnerungen", {})
+        eintrag = zustand.get(ort["name"]) or {}
+        erinnert = dict(eintrag.get("erinnerungen") or {})
         if str(tag) in erinnert:
             print("   %s %s: schon aufgefordert" % (ort["name"], tag))
             continue
@@ -260,12 +230,23 @@ def main():
         if not netz_geprueft:
             warte_auf_netz()
             netz_geprueft = True
+        # T-0097 (Gate 08.12.2026, Klasse T-0090): unter der Sperre frisch
+        # pruefen, senden und SOFORT buchen.  Vorher wurde erst am Laufende
+        # gebucht: ein paralleler Lauf sendete doppelt und die Buchung
+        # ueberschrieb die fremde.
         try:
-            sende(topic, titel, text, klick)
+            wie = versand.sende_einmal(
+                zpfad, ort["name"], "erinnerungen", str(tag),
+                lambda: sende(topic, titel, text, klick),
+                jetzt.isoformat(timespec="seconds"))
         except Exception as ex:
             print("   %s %s: Versand fehlgeschlagen (%s: %s) - nicht gebucht"
                   % (ort["name"], tag, type(ex).__name__, ex))
             fehlversuche.append("%s %s" % (ort["name"], tag))
+            continue
+        if wie == "schon":
+            print("   %s %s: schon aufgefordert (paralleler Lauf)"
+                  % (ort["name"], tag))
             continue
         erinnert[str(tag)] = jetzt.isoformat(timespec="seconds")
         gebucht.append((ort["name"], str(tag)))
@@ -274,15 +255,7 @@ def main():
               % (ort["name"], tag,
                  " (nachgeholt, +%.0f min)" % d if nachgeholt else ""))
 
-    if not a.trocken and gebucht:
-        def buchen(z):
-            # Nur HINZUFUEGEN, nie ueberschreiben: was ein anderer Agent
-            # inzwischen geschrieben hat, bleibt unangetastet.
-            zeit = jetzt.isoformat(timespec="seconds")
-            for name, tag in gebucht:
-                e = z.setdefault(name, {"abende": {}, "alarme": {}})
-                e.setdefault("erinnerungen", {})[tag] = zeit
-        aktualisiere(zpfad, buchen)   # T-0051 atomar, T-0058 unter Sperre
+    # Gebucht ist schon beim Versand (versand.sende_einmal, T-0097).
     print("Aufforderungen gesendet: %d" % gesendet)
     if fehlversuche:
         # Erst NACH dem Buchen der erfolgreichen: der Fehlercode betrifft nur

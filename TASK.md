@@ -9,10 +9,6 @@ E2 Alarm · E3 Oberflaeche.
 
 ## Doing
 
-> Claim 08.12.2026: T-0090, T-0091-Rest und T-0072 (Weg in `alarm.py`) bearbeitet
-> der Thread "Wetter: Versand und Auslieferung" im Worktree
-> `~/src/.worktrees/wetter-versand` (Branch `versand-2026-12`), bis 10.12.
-
 ### T-0072 WeatherNext 3 anbinden - ENTSCHIEDEN 08.09.2026
 Zuschnitt (a): die Faecherextraktion laeuft in us-east1, der Mac liest nur
 eine kleine JSON-Datei. `ecmwf_ifs025` bleibt Rueckfall - er ist genau ein
@@ -118,9 +114,11 @@ stehen im Backlog-Block T-0072.
             (kein PLATZHALTER, Mindestzahl 10). Zum Vergleich: am 08.09.2026
             lag WN3 im Mittel +0,135 hoeher (n = 11); im oberen Quantil
             liegt die Schwelle nur +0,008 ueber ECMWF.
-- [ ] **Entscheidung Maintainer: traegt s*_WN3 = 0,7144?** 14 Ereignisse,
-      Intervall 0,63-0,84 (Breite 0,21). Erst danach Betriebsvehikel und
-      zweiter Weg in `alarm.py` (unten).
+- [x] **Entscheidung Maintainer 08.12.2026: s*_WN3 = 0,7144 gilt VORLAEUFIG**
+      (Option A). 14 Ereignisse, Intervall 0,63-0,84. Im Fruehjahr 2027 mit
+      laengerer Referenz nachmessen (Termin in STATE). Der Betrieb bleibt bis
+      dahin auf ECMWF; Betriebsvehikel und Bucket brauchen ein eigenes Ja
+      (Kosten).
 - [x] ~~Je Lauf das WN3-Medianfeld mitschreiben~~ - **Praemisse widerlegt
       04.11.2026:** das Statistik-Bucket haelt alle Laeufe seit 01.01.2026,
       stuendlich, 7.368 Laeufe bis 03.11. (gemessen per Listing). Die
@@ -133,7 +131,19 @@ stehen im Backlog-Block T-0072.
       `gardena-wetter` noch gar nicht aktiviert, die freie e2-micro also
       unangetastet.
 - [ ] Uebergabe: kleines Bucket in `gardena-wetter`, Mac zieht die JSON
-- [ ] `alarm.py`: zweiter Weg neben `abfrage()`, gesteuert ueber `modell`
+- [x] `alarm.py`: zweiter Weg neben `abfrage()`, gesteuert ueber `modell`
+      (08.12.2026). `modell: "weathernext3"` liest `daten/wn3/faecher.json`
+      (`{"modell", "lauf", "gitter": 0.25, "zellen": {"i,j": <Form von
+      wn3.abfrage>}}`). Luecken/falsches Gitter/fehlende Datei: `WN3Luecke`,
+      behandelt wie ein leerer Lauf. Riegel `schwelle_passt()`: Umschalten
+      nur zusammen mit `schwelle_score` = 0,7144 und
+      `schwelle_score_modell` = "weathernext3". Test `test_wn3_weg.py`
+      (gleiche Abende ueber beide Wege), fuenf Mutanten je rot.
+- [ ] `wn3.py`: voller Lauf schreibt das Uebergabeformat, inklusive der
+      stromauf versetzten Pass-2-Zellen (wn3#F6); bisher endet `main()` mit
+      "Voller Lauf noch nicht verdrahtet".
+- [ ] Abholschritt: Bucket -> `daten/wn3/faecher.json` (atomar), vor dem
+      Alarmlauf.
 - [ ] Zeitbudget echt messen statt hochrechnen (meine 1,5-2,5 h je Lauf
       sind eine Schaetzung vom Mac aus, keine Messung auf der Instanz)
 
@@ -189,6 +199,26 @@ je Vorlaufstufe. BSS erst, wenn genug Archiv da ist (T-0003).
 
 ## Backlog
 
+### T-0097 Gate-Befunde zum Branch versand-2026-12 (08.12.2026)
+Gate (zweites Modell) mit Proben unter dem Scratchpad; alle BELEGT.
+- [ ] **Vor dem Umschalten auf WN3 blockierend:** `wn3_abfrage` prueft die
+      Zeitabdeckung nicht; `naechster_schritt` nimmt jeden naechsten Schritt,
+      auch Tage entfernt (Probe: 16 Zeitschritte, dt_h bis 209,9 h, Exit 0).
+      Abende ohne Block in der Datei muessen ausfallen. Die Altersgrenze
+      (24 h, `WN3_MAX_ALTER_H`) ist seit 08.12. drin, deckt das nicht ab.
+- [x] Erledigt 08.12.2026: `versand.sende_einmal` (gemeinsam fuer Alarm und
+      Erinnerung), Test 4b/4c, Rueckbau auf alten Code je rot.
+      Befund war: `erinnerung.py:184-186`, `:245-255`: dieselbe Klasse wie T-0090 -
+      Buchung erst am Ende, ein paralleler Lauf sendet doppelt und
+      ueberschreibt die fremde Buchung. Loesung wie `sende_einmal`.
+- [x] `bewertungen_holen.py:224-225`: Ortseintrag ohne `abende` -> KeyError
+      (Klasse `ortseintrag`). Erledigt 08.12.2026 ohne eigenen Test
+      (Wert-Huerde: nur von Hand gekuerzte Staende; Gate-Probe belegte den Fall).
+- [ ] Gesendet, aber Schreiben scheitert (`alarm.py` `sende_einmal`): Log
+      sagt "FEHLGESCHLAGEN", naechster Lauf sendet erneut. Keine Regression.
+- Bewusst so: Pflichtseiten koppeln alle Seiten - fehlt nur `bisher.html`,
+  geht auch `index.html` nicht raus (lieber alte Fassung als Luecke).
+
 ### Befunde aus dem Aufraeumlauf vom 21.11.2026 (T-0090 bis T-0096)
 Lesepass ueber den ganzen Code, danach selbst nachgemessen, was sich
 ausfuehren liess. Behoben ist, was belegbar war und nicht auf dem Versand-
@@ -202,25 +232,31 @@ sind unveraendert.
 ### T-0090 Versandpfad: Alarm kann doppelt gesendet oder still verschluckt werden (21.11.2026)
 Nur gelesen, nicht reproduziert (jeder Beleg braeuchte einen Test mit
 erfundenem Netz auf dem Versandpfad). Latent, solange nur ein Ort konfiguriert ist.
-- [ ] `alarm.py:1392-1400`, `:784`, `:1563`: Ort 1 sendet (`:1473`) und haelt
+**Erledigt 08.12.2026** (Branch `versand-2026-12`): `sende_einmal()` prueft,
+sendet und bucht unter der Zustandssperre; `versand.py` buendelt Senden,
+`konfig_geheim.json`-Lesen (Rueckfall mit Warnzeile) und `--jetzt`;
+Push-Fehler gibt Exitcode 1. Titel-Header: auf der Leitung waren beide
+Fassungen bytegleich (gemessen), also nur Dopplung. Test
+`test_alarm_versand.py` Abschnitte 5-9, sieben Mutanten je rot.
+- [x] `alarm.py:1392-1400`, `:784`, `:1563`: Ort 1 sendet (`:1473`) und haelt
       den Alarm nur im Speicher; bricht danach Ort 2 am Kontingent oder am
       fehlenden Wind ab, laeuft `aktualisiere()` nie - der naechste Lauf
       sendet Ort 1 noch einmal. Akzeptanz: Test mit zwei Orten, zweiter wirft
       `Kontingent`; nach dem Lauf steht der Alarm von Ort 1 im Zustand.
-- [ ] `alarm.py:1297-1300`, `:1447`: "je Abend hoechstens ein Alarm" prueft
+- [x] `alarm.py:1297-1300`, `:1447`: "je Abend hoechstens ein Alarm" prueft
       gegen den Stand vom Laufbeginn, gelesen ohne Sperre; ein Handlauf neben
       dem Agentenlauf sendet doppelt.
-- [ ] `alarm.py:1473`: fehlt `ntfy_alarm` in `konfig_geheim.json`, wird der
+- [x] `alarm.py:1473`: fehlt `ntfy_alarm` in `konfig_geheim.json`, wird der
       KeyError als "Push FEHLGESCHLAGEN" geloggt, Exitcode 0, jeder Lauf
       erneut; `erinnerung.py:144-148` hat dafuer einen Rueckfall mit Warnung.
-- [ ] `alarm.py:1286-1290`: kaputte `konfig_geheim.json` beendet den Lauf vor
+- [x] `alarm.py:1286-1290`: kaputte `konfig_geheim.json` beendet den Lauf vor
       jeder Rechnung (`erinnerung.py:112-128` faengt denselben Fall ab).
-- [ ] `alarm.py:1043-1053` und `erinnerung.py:151-158`: zwei Sendefunktionen,
+- [x] `alarm.py:1043-1053` und `erinnerung.py:151-158`: zwei Sendefunktionen,
       der Titel-Header ist verschieden kodiert (latin-1-Ersatz gegen UTF-8).
-- [ ] `alarm.py:1302`, `erinnerung.py:177`: `--jetzt` mit Offset wird
+- [x] `alarm.py:1302`, `erinnerung.py:177`: `--jetzt` mit Offset wird
       ueberschrieben statt umgerechnet. Gemessen: `2026-07-01T20:00+02:00`
       wird zu `20:00+00:00` (`fromisoformat(...).replace(tzinfo=utc)`).
-- [ ] `alarm.py:1406`, `:1447`, `:1518`, `:1538`: `setdefault` greift nur,
+- [x] `alarm.py:1406`, `:1447`, `:1518`, `:1538`: `setdefault` greift nur,
       wenn der Ort ganz fehlt; ein Ortseintrag ohne `alarme` gaebe KeyError.
 
 ### T-0091 Push-Pfad: Guard laesst bei technischem Fehler durch, Auslieferung ohne Prognoseseite (21.11.2026)
@@ -239,13 +275,18 @@ erfundenem Netz auf dem Versandpfad). Latent, solange nur ein Ort konfiguriert i
       Wegwerf-Remote verweigert den Push.
 - [ ] `tools/public_push_guard.sh:85-91`, `:109`: je Commit der ganze Baum
       statt des Diffs; Aufwand waechst mit Commits x Dateien.
-- [ ] `ausliefern.py:204-211`, `:243-256`: `gh-pages` wird mit genau den
+- [x] Erledigt 08.12.2026: kein Push ohne `index.html`, `bisher.html` und
+      eine `bewerten-*.html`; Fingerabdruck mit Name+Laenge, Stempel atomar;
+      `baue()` ohne Parameter, Kommentar berichtigt. Test
+      `test_ausliefern.py` 10-11. Erster Lauf nach dem Merge pusht einmal
+      (neues Fingerabdruck-Format).
+      Befund war: `ausliefern.py:204-211`, `:243-256`: `gh-pages` wird mit genau den
       Seiten neu geschrieben, die in `web/` liegen. Fehlt `web/index.html`
       (frischer Klon; die Datei ist gitignoriert), wird trotzdem gepusht und
       die Prognoseseite ist aus dem Netz. Abbruch nur bei ganz leerer Liste.
-- [ ] `ausliefern.py:224-228`: der Fingerabdruck hasht nur Inhalte, keine
+- [x] `ausliefern.py:224-228`: der Fingerabdruck hasht nur Inhalte, keine
       Dateinamen. `:257-258`: der Stempel wird nicht atomar geschrieben.
-- [ ] `ausliefern.py:85`, `:315`: Parameter `trocken` von `baue()` ungenutzt,
+- [x] `ausliefern.py:85`, `:315`: Parameter `trocken` von `baue()` ungenutzt,
       Rueckgabe `prognose` verworfen. `:219` ("Seit der Agent stuendlich
       laeuft ... 24 Force-Pushs am Tag") ist falsch: der Seiten-Agent laeuft
       alle 10 Minuten (`betrieb/...seite.plist`, 144 Termine), `:48` sagt es
