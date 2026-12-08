@@ -52,6 +52,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import logbuch  # noqa: E402
 from netz import warte_auf_netz  # noqa: E402
 from zustandsdatei import aktualisiere, schreibe  # noqa: E402
+import versand  # noqa: E402
 import stufen  # noqa: E402
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -62,7 +63,6 @@ GITTER = 0.25
 SCHICHTEN = ("low", "mid", "high")
 # Repraesentatives Windniveau je Schicht (Schichtmitte)
 WINDNIVEAU = {"low": 925, "mid": 600, "high": 300}
-NTFY = "https://ntfy.sh"
 WOCHENTAG = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
 
@@ -1041,16 +1041,54 @@ def lokalzeit(tag, stunde_utc, zone):
 
 
 def sende(topic, titel, text, prio="default", klick=None):
-    kopf = {"Title": titel.encode("utf-8").decode("latin-1", "replace"),
-            "Priority": prio, "Tags": "sunrise"}
-    # Ein Alarm ohne Ziel ist eine Sackgasse: er sagt "heute abend lohnt es
-    # sich" und laesst den Leser dann selbst die Seite suchen.
-    if klick:
-        kopf["Click"] = klick
-    req = urllib.request.Request(
-        "%s/%s" % (NTFY, topic), data=text.encode("utf-8"), headers=kopf)
-    with urllib.request.urlopen(req, timeout=30) as f:
-        return f.status
+    # T-0090: eine Sendefunktion fuer beide Skripte (versand.py).
+    return versand.sende(topic, titel, text, prio, "sunrise", klick)
+
+
+def ortseintrag(z, name):
+    """Den Eintrag dieses Orts im Zustand, mit `abende` und `alarme`.
+
+    T-0090: `setdefault(name, {...})` griff nur, wenn der Ort ganz fehlte; ein
+    Eintrag ohne `alarme` (von Hand gekuerzt, aelterer Stand) gab KeyError.
+    """
+    e = z.setdefault(name, {})
+    e.setdefault("abende", {})
+    e.setdefault("alarme", {})
+    return e
+
+
+def sende_einmal(zpfad, name, tag, senden, p):
+    """Einen Alarm hoechstens einmal senden und SOFORT buchen.
+
+    T-0090.  Vorher stand der gesendete Alarm bis zum Laufende nur im
+    Speicher.  Brach danach ein zweiter Ort am Kontingent ab, wurde nie
+    gebucht und der naechste Lauf sendete denselben Abend noch einmal.  Und
+    die Sperre "je Abend hoechstens ein Alarm" pruefte gegen den Stand vom
+    Laufbeginn: ein Handlauf neben dem Agentenlauf sendete doppelt.
+
+    Jetzt: unter der Zustandssperre frisch pruefen, senden, buchen - in einem
+    Zug.  Ein zweiter Lauf wartet an der Sperre und findet danach die
+    Buchung.  Die Sperre haelt hoechstens so lange wie der Versand (Timeout
+    30 s).  Wirft `senden`, wird nichts geschrieben: ein Abend, der als
+    gemeldet gilt, ohne dass eine Meldung ankam, wuerde nie nachgeholt.
+
+    Rueckgabe: "gesendet" oder "schon" (ein anderer Lauf war schneller).
+    """
+    ergebnis = []
+
+    def schritt(z):
+        eintrag = ortseintrag(z, name)
+        if tag in eintrag["alarme"]:
+            ergebnis.append("schon")
+            return
+        senden()
+        eintrag["alarme"][tag] = {
+            "gesendet": datetime.now(timezone.utc).isoformat(
+                timespec="seconds"), "p": p}
+        ergebnis.append("gesendet")
+
+    aktualisiere(zpfad, schritt)
+    return ergebnis[0]
 
 
 def laufziele(jetzt, kfg, ort):
@@ -1283,15 +1321,24 @@ def _main():
     # versionierten Konfiguration: wer es hat, kann beliebige Pushs schicken.
     # Das Bewertungs-Topic bleibt oeffentlich - es steht ohnehin im Klartext in
     # der ausgelieferten Seite und laesst sich gar nicht verbergen.
-    gpfad = os.path.join(BASIS, "konfig_geheim.json")
-    geheim = {}
-    if os.path.exists(gpfad):
-        with open(gpfad) as f:
-            geheim = json.load(f)
+    # T-0090: kaputte Datei oder fehlender Eintrag legen den Lauf nicht mehr
+    # still; Rueckfall auf das oeffentliche Topic mit Warnzeile, wie in
+    # erinnerung.py.  Vorher brach eine kaputte Datei den Lauf vor jeder
+    # Rechnung ab, und ein fehlender Eintrag endete als KeyError, der als
+    # "Push FEHLGESCHLAGEN" mit Exitcode 0 geloggt wurde - jeden Lauf neu.
+    geheim = versand.lade_geheim(BASIS, melde)
     for _o in kfg["orte"]:
-        _t = (geheim.get("ntfy_alarm") or {}).get(_o["name"])
-        if _t:
-            _o["ntfy_alarm"] = _t
+        _t, _geheim = versand.topic_fuer(_o, geheim, "ntfy_alarm")
+        if not _geheim and _o.get("ntfy_alarm"):
+            continue          # direkt in der Konfiguration gesetzt (Tests)
+        if _t and not _geheim:
+            melde("   WARNUNG %s: kein geheimes Alarm-Topic (ntfy_alarm in "
+                  "konfig_geheim.json) - Alarm geht ueber das oeffentliche "
+                  "Topic" % _o["name"])
+        elif not _t:
+            melde("   WARNUNG %s: weder ntfy_alarm noch ntfy_bewertung - "
+                  "ein Alarm kann nicht gesendet werden" % _o["name"])
+        _o["ntfy_alarm"] = _t
     fan_setzen(kfg)          # T-0057: bricht ab, wenn `faecher` gesetzt ist
     zpfad = os.path.join(BASIS, "daten", "zustand.json")
     zustand = {}
@@ -1299,8 +1346,7 @@ def _main():
         with open(zpfad) as f:
             zustand = json.load(f)
 
-    jetzt = (datetime.fromisoformat(a.jetzt).replace(tzinfo=timezone.utc)
-             if a.jetzt else datetime.now(timezone.utc))
+    jetzt = versand.jetzt_aus(a.jetzt)      # T-0090: Offset umrechnen
     archive = {}                      # je Ort die Abende fuers Tagesarchiv
     # Welches Fenster bedient dieser Lauf?  Fuer die Buchhaltung am Ende.
     fenster = {}
@@ -1331,7 +1377,9 @@ def _main():
     # ueberschreibt dieser Lauf eine Bewertung, die der Poller in der
     # Zwischenzeit eingesammelt hat - nachgestellt und belegt.
     neue_abende = {}          # {ort: {tag: (eintrag, verlaufszeile)}}
-    neue_alarme = {}          # {ort: {tag: buchung}}
+    # Alarme werden NICHT hier gesammelt, sondern sofort beim Versand gebucht
+    # (T-0090, sende_einmal).
+    push_fehler = []          # T-0090: Abende, deren Push nicht rausging
     # T-0075 (Review alarm#8): Orte, fuer die der Lauf KEINEN einzigen Abend
     # geliefert hat.  Sie werden nicht gebucht - kein `laeufe`-Eintrag, kein
     # frisches `stand.geholt` - und der Lauf endet mit Exitcode 1.  Bis zum
@@ -1403,7 +1451,7 @@ def _main():
                   "gebucht, das Fenster bleibt offen" % name)
             leer.append(name)
             continue
-        eintrag = zustand.setdefault(name, {"abende": {}, "alarme": {}})
+        eintrag = ortseintrag(zustand, name)
         archiv_abende = archive.setdefault(name, {})
         meine = neue_abende.setdefault(name, {})
 
@@ -1470,8 +1518,11 @@ def _main():
                 # T-0074 meist aus dem Blockcache) fuer Zahlen, die schon da
                 # waren.  Ein toter Push ist kein toter Lauf.
                 try:
-                    sende(ort["ntfy_alarm"], titel, text, "high",
-                          push_ziel(basis_url, tag))
+                    wie = sende_einmal(
+                        zpfad, name, tag,
+                        lambda: sende(ort["ntfy_alarm"], titel, text, "high",
+                                      push_ziel(basis_url, tag)),
+                        e["p"])
                 except Exception as ex:
                     # NICHT buchen.  Ein Abend, der als gemeldet gilt, ohne
                     # dass eine Meldung ankam, wird durch die Idempotenz-
@@ -1481,11 +1532,10 @@ def _main():
                     melde("     -> Push FEHLGESCHLAGEN (%s: %s) - nicht "
                           "gebucht, naechster Lauf versucht es erneut"
                           % (type(ex).__name__, ex))
+                    push_fehler.append("%s %s" % (name, tag))
                 else:
-                    neue_alarme.setdefault(name, {})[tag] = {
-                        "gesendet": datetime.now(timezone.utc).isoformat(
-                            timespec="seconds"), "p": e["p"]}
-                    print("     -> Push gesendet")
+                    print("     -> Push gesendet" if wie == "gesendet" else
+                          "     -> schon gesendet (paralleler Lauf), uebersprungen")
 
     # Erst NACH erfolgreichem Durchlauf eintragen: ein am Kontingent
     # gestorbener Lauf darf das Fenster fuer heute nicht verbrauchen.
@@ -1515,7 +1565,7 @@ def _main():
             if name in leer:
                 continue                   # T-0075: gescheitert, nicht buchen
             tag = jetzt.astimezone(ZoneInfo(ort.get("zeitzone", "UTC"))).date()
-            eintrag = z.setdefault(name, {"abende": {}, "alarme": {}})
+            eintrag = ortseintrag(z, name)
 
             for t, (e, verlaufszeile) in neue_abende.get(name, {}).items():
                 alt_e = eintrag["abende"].get(t, {})
@@ -1533,9 +1583,6 @@ def _main():
                     verlauf = verlauf[-VERLAUF_MAX:]
                 e["verlauf"] = verlauf
                 eintrag["abende"][t] = e
-
-            for t, buchung in neue_alarme.get(name, {}).items():
-                eintrag["alarme"][t] = buchung
 
             heute = eintrag.setdefault("laeufe", {}).get(str(tag))
             if not isinstance(heute, dict):
@@ -1562,12 +1609,19 @@ def _main():
         # wendet den Merge an und tauscht die Datei per os.replace ein.
         aktualisiere(zpfad, einmerge)
         print("\nZustand: %s" % zpfad)
+    gruende = []
     if leer:
         # Exitcode 1 MIT Grund im Log.  Die Orte mit Ergebnis sind oben
         # schon gebucht; nur die leeren bleiben offen.
-        raise SystemExit("Kein Ergebnis fuer %s - nicht gebucht, das "
-                         "Fenster bleibt offen"
-                         % ", ".join(leer))
+        gruende.append("Kein Ergebnis fuer %s - nicht gebucht, das "
+                       "Fenster bleibt offen" % ", ".join(leer))
+    if push_fehler:
+        # T-0090: wie erinnerung.py (T-0081) - ein Alarm, der nicht rausging,
+        # ist ein Fehler, kein Erfolg.  Gebucht ist oben alles andere.
+        gruende.append("Push nicht gesendet: %s - naechster Lauf versucht "
+                       "es erneut" % ", ".join(push_fehler))
+    if gruende:
+        raise SystemExit("; ".join(gruende))
 
 
 if __name__ == "__main__":

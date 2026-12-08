@@ -43,21 +43,45 @@ def pruefe(bed, text):
 DETAILS = []          # (Text, Klickziel) jedes Sendeversuchs, fuer Abschnitt 1b
 
 
-def lauf(sende_wirft):
-    """Einen vollstaendigen Alarmlauf fahren.  Rueckgabe: der Zustand."""
+def lauf(sende_wirft, zweitort=False, geheim=None, topic_in_konfig=True,
+         vorher=None, nach_rechnung=None, jetzt=None, log=None):
+    """Einen vollstaendigen Alarmlauf fahren.
+
+    zweitort:       zweiter Ort "zweitort"; sein Abruf wirft `Kontingent`.
+    geheim:         Inhalt (str) fuer konfig_geheim.json; None = keine Datei.
+    topic_in_konfig: ntfy_alarm direkt in der Konfiguration setzen.
+    vorher:         Zustand (dict), der vor dem Lauf auf der Platte liegt.
+    nach_rechnung:  f(zpfad, ergebnis) - laeuft nach der Rechnung eines Orts,
+                    also zwischen Laufbeginn und Versand (paralleler Lauf).
+    log:            Liste, in die die Logzeilen gehen.
+    Rueckgabe: (Zustand, gesendete Topics, Archivdateien, Exitgrund).
+    """
     d = tempfile.mkdtemp()
     os.makedirs(os.path.join(d, "daten"), exist_ok=True)
+    zp = os.path.join(d, "daten", "zustand.json")
     kfg = json.load(open(os.path.join(BASIS, "konfig.json")))
     # Schwelle auf 0, damit der Push-Zweig sicher erreicht wird - sonst
     # haengt der Test an der Wetterlage und prueft an den meisten Tagen
     # nichts (genau der Fehler aus T-0053).
     kfg["schwelle_wahrscheinlichkeit"] = 0.0
     kfg["seiten_basis"] = "https://example.invalid"
+    if zweitort:
+        z2 = dict(kfg["orte"][0], name="zweitort", anzeige="Zweitort")
+        kfg["orte"].append(z2)
     for o in kfg["orte"]:
-        o["ntfy_alarm"] = "topic-test"
+        if topic_in_konfig:
+            o["ntfy_alarm"] = "topic-test"
+        else:
+            o.pop("ntfy_alarm", None)
     kp = os.path.join(d, "konfig.json")
     with open(kp, "w") as f:
         json.dump(kfg, f)
+    if geheim is not None:
+        with open(os.path.join(d, "konfig_geheim.json"), "w") as f:
+            f.write(geheim)
+    if vorher is not None:
+        with open(zp, "w") as f:
+            json.dump(vorher, f)
 
     gesendet = []
 
@@ -68,34 +92,50 @@ def lauf(sende_wirft):
             raise urllib.error.URLError("ntfy nicht erreichbar (Test)")
         return 200
 
+    echter_lauf_ort = alarm.lauf_ort
+
+    def lauf_ort(ort, kfg_, jetzt_):
+        if ort["name"] == "zweitort":
+            raise alarm.Kontingent("Tageslimit (Test)")
+        erg = echter_lauf_ort(ort, kfg_, jetzt_)
+        if nach_rechnung:
+            nach_rechnung(zp, erg)
+        return erg
+
     alt = (alarm.BASIS, alarm.abfrage, alarm.modelllauf, alarm.sende,
-           alarm.warte_auf_netz)
+           alarm.warte_auf_netz, alarm.lauf_ort, alarm.melde)
     alarm.BASIS = d
     alarm.abfrage = test_abruf.falscher_abruf
     alarm.modelllauf = lambda m: "2026-01-01T00:00+00:00"
     alarm.sende = sende
     alarm.warte_auf_netz = lambda *a, **k: None
-    sicher, sys.argv = sys.argv, ["alarm.py", "--konfig", kp]
+    alarm.lauf_ort = lauf_ort
+    if log is not None:
+        alarm.melde = log.append
+    argv = ["alarm.py", "--konfig", kp] + (["--jetzt", jetzt] if jetzt else [])
+    sicher, sys.argv = sys.argv, argv
+    ende = None
     try:
         alarm.main()
+    except SystemExit as ex:
+        ende = ex
     finally:
         sys.argv = sicher
         (alarm.BASIS, alarm.abfrage, alarm.modelllauf, alarm.sende,
-         alarm.warte_auf_netz) = alt
-    zp = os.path.join(d, "daten", "zustand.json")
+         alarm.warte_auf_netz, alarm.lauf_ort, alarm.melde) = alt
     z = json.load(open(zp)) if os.path.exists(zp) else {}
     archiv = os.path.join(d, "daten", "archiv")
     dateien = []
     for w, _, fs in os.walk(archiv):
         dateien += [os.path.join(w, f) for f in fs]
     shutil.rmtree(d, ignore_errors=True)
-    return z, gesendet, dateien
+    return z, gesendet, dateien, ende
 
 
 print("T-0055  Ein toter Push ist kein toter Lauf\n")
 
 print("1. Der gute Fall - damit der Rest ueberhaupt etwas beweist")
-z, ges, dat = lauf(sende_wirft=False)
+z, ges, dat, ende0 = lauf(sende_wirft=False)
 e = z.get("berlin", {})
 pruefe(bool(ges), "es wurde gesendet (%d mal)" % len(ges))
 pruefe(bool(e.get("alarme")), "Push ist gebucht (%d Abende)"
@@ -103,6 +143,7 @@ pruefe(bool(e.get("alarme")), "Push ist gebucht (%d Abende)"
 pruefe(bool(e.get("laeufe")), "Lauf ist gebucht")
 pruefe(bool(e.get("stand")), "Stand ist geschrieben")
 pruefe(len(dat) == 1, "Tagesarchiv ist entstanden (%d Datei(en))" % len(dat))
+pruefe(ende0 is None, "der gute Lauf endet ohne Exitgrund (%s)" % ende0)
 
 print("\n1b. Text und Klickziel des Push (T-0080, Review uiux#9, #10)")
 # Durch den ECHTEN Alarmlauf, nicht durch die Hilfsfunktionen allein: dass
@@ -121,7 +162,7 @@ pruefe(all("Sonnenuntergang" in t and "der Modelll\u00e4ufe" in t
        "Text nennt Sonnenuntergang und Modelll\u00e4ufe, endet mit Punkt")
 
 print("\n2. Der Versand scheitert - der Rest des Laufs muss stehen bleiben")
-z, ges, dat = lauf(sende_wirft=True)
+z, ges, dat, ende1 = lauf(sende_wirft=True)
 e = z.get("berlin", {})
 pruefe(bool(ges), "der Versand wurde versucht (%d mal)" % len(ges))
 pruefe(bool(z), "die Zustandsdatei wurde ueberhaupt geschrieben")
@@ -139,6 +180,9 @@ print("\n3. Aber der gescheiterte Push wird NICHT als gesendet gebucht")
 pruefe(not e.get("alarme"),
        "keine Alarmbuchung fuer einen Push, der nie ankam (%s)"
        % (sorted(e.get("alarme", {})) or "-"))
+pruefe(isinstance(ende1, SystemExit) and ende1.code not in (None, 0)
+       and "Push nicht gesendet" in str(ende1.code),
+       "T-0090: der Lauf endet mit Exitcode != 0 und nennt den Grund")
 
 print("\n4. Dieselbe Klasse in erinnerung.py (Isomorphie-Check)")
 # Bei EINEM Ort ist der alte Code folgenlos: nichts gesendet, nichts gebucht,
@@ -210,6 +254,79 @@ pruefe(bool(z2.get("berlin", {}).get("erinnerungen")),
        "der ERSTE Ort bleibt gebucht, obwohl der zweite scheiterte")
 pruefe(not z2.get("zweitort", {}).get("erinnerungen"),
        "der gescheiterte Ort wird nicht gebucht")
+
+print("\n5. T-0090: Ort 1 sendet, Ort 2 stirbt am Kontingent")
+# Vorher stand der Alarm bis zum Laufende nur im Speicher; der Abbruch an
+# Ort 2 verwarf ihn, und der naechste Lauf sendete Ort 1 noch einmal.
+z, ges, _d, ende = lauf(sende_wirft=False, zweitort=True)
+b = z.get("berlin", {})
+pruefe(isinstance(ende, alarm.Kontingent), "der Lauf bricht am Kontingent ab")
+pruefe(bool(ges) and bool(b.get("alarme"))
+       and len(b.get("alarme", {})) == len(ges),
+       "jeder gesendete Alarm von Ort 1 steht im Zustand (%d gesendet, %d "
+       "gebucht)" % (len(ges), len(b.get("alarme", {}))))
+pruefe(not b.get("laeufe"),
+       "der Lauf selbst ist NICHT gebucht - das Fenster bleibt offen")
+z2, ges2, _d, _e = lauf(sende_wirft=False, vorher=z)
+pruefe(not ges2, "der naechste Lauf sendet Ort 1 nicht noch einmal (%d)"
+       % len(ges2))
+
+print("\n6. T-0090: ein paralleler Lauf hat inzwischen gesendet")
+# Gebucht wird zwischen Laufbeginn und Versand - so wie ein Handlauf neben
+# dem Agentenlauf.  Die Sperre muss gegen den FRISCHEN Stand pruefen.
+
+
+def parallel_gebucht(zpfad, erg):
+    zz = json.load(open(zpfad)) if os.path.exists(zpfad) else {}
+    e = zz.setdefault("berlin", {})
+    e.setdefault("alarme", {}).update(
+        {t: {"gesendet": "parallel", "p": 1.0} for t in erg})
+    with open(zpfad, "w") as f:
+        json.dump(zz, f)
+
+
+z, ges, _d, ende = lauf(sende_wirft=False, nach_rechnung=parallel_gebucht)
+pruefe(not ges, "kein zweiter Versand fuer schon gemeldete Abende (%d)"
+       % len(ges))
+al = z.get("berlin", {}).get("alarme", {})
+pruefe(bool(al) and all(v["gesendet"] == "parallel" for v in al.values()),
+       "die Buchung des anderen Laufs bleibt stehen")
+
+print("\n7. T-0090: ntfy_alarm fehlt / konfig_geheim.json kaputt")
+log = []
+z, ges, _d, ende = lauf(sende_wirft=False, topic_in_konfig=False,
+                        geheim="{kaputt", log=log)
+pruefe(bool(z.get("berlin", {}).get("laeufe")),
+       "kaputte konfig_geheim.json: der Lauf rechnet und bucht trotzdem")
+pruefe(any("konfig_geheim.json unlesbar" in str(x) for x in log),
+       "... mit Warnzeile zur kaputten Datei")
+bew = json.load(open(os.path.join(BASIS, "konfig.json")))["orte"][0][
+    "ntfy_bewertung"]
+pruefe(bool(ges) and set(ges) == {bew},
+       "fehlendes ntfy_alarm: Rueckfall auf das oeffentliche Topic")
+pruefe(any("kein geheimes Alarm-Topic" in str(x) for x in log),
+       "... mit Warnzeile, damit es nicht still so bleibt")
+pruefe(ende is None, "Rueckfall ist kein Fehler: kein Exitgrund (%s)" % ende)
+log = []
+z, ges, _d, ende = lauf(sende_wirft=False, topic_in_konfig=False,
+                        geheim=json.dumps({"ntfy_alarm": {"berlin": "geh"}}),
+                        log=log)
+pruefe(set(ges) == {"geh"}, "mit Eintrag geht der Alarm aufs geheime Topic")
+pruefe(not any("WARNUNG" in str(x) for x in log), "... ohne Warnzeile")
+
+print("\n8. T-0090: Ortseintrag ohne `alarme` (aelterer Stand)")
+z, ges, _d, ende = lauf(sende_wirft=False, vorher={"berlin": {"abende": {}}})
+pruefe(ende is None and bool(z.get("berlin", {}).get("alarme")),
+       "kein KeyError, Alarme werden gebucht (%s)" % ende)
+
+print("\n9. T-0090: --jetzt mit Zeitzone wird umgerechnet, nicht ersetzt")
+import versand                                               # noqa: E402
+t = versand.jetzt_aus("2026-07-01T20:00+02:00")
+pruefe(t.isoformat() == "2026-07-01T18:00:00+00:00",
+       "20:00+02:00 -> 18:00 UTC (%s)" % t.isoformat())
+t = versand.jetzt_aus("2026-07-01T20:00")
+pruefe(t.isoformat() == "2026-07-01T20:00:00+00:00",
+       "ohne Zone gilt UTC (%s)" % t.isoformat())
 
 print()
 if fehler:

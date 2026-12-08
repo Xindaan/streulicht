@@ -33,7 +33,6 @@ import json
 import os
 import sys
 import urllib.parse
-import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -43,12 +42,12 @@ from sonnen.geometrie import sonnenuntergang  # noqa: E402
 import logbuch  # noqa: E402
 from netz import warte_auf_netz  # noqa: E402
 from zustandsdatei import aktualisiere, lade  # noqa: E402
+import versand  # noqa: E402
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Die Datei, die betrieb/de.greatbelow.streulicht.erinnerung.plist als
 # StandardOutPath setzt (T-0081: Stempel + Rotation).
 LOGDATEI = os.path.join(BASIS, "daten", "erinnerung.log")
-NTFY = "https://ntfy.sh"
 # Fenster nach Sonnenuntergang, in dem gefragt wird.  Frueher waere zu frueh
 # (das Farbenspiel kommt erst nach dem Untergang - Cirrus glueht rund 28 min
 # weiter), spaeter verliert man Leute an den Abend.
@@ -109,25 +108,6 @@ def gezogen(ort_name, tag, pro_woche):
     return wochentag in ordnung[:pro_woche]
 
 
-def lade_geheim(basis):
-    """Liest konfig_geheim.json (gitignoriert); fehlt sie oder ist sie kaputt: {}.
-
-    Ein Fehler hier darf die Erinnerung nicht stillegen - sie faellt dann auf
-    das oeffentliche Topic zurueck (mit Warnzeile), so wie bis T-0077 immer.
-    """
-    pfad = os.path.join(basis, "konfig_geheim.json")
-    try:
-        with open(pfad) as f:
-            g = json.load(f)
-    except FileNotFoundError:
-        return {}
-    except (OSError, ValueError) as ex:
-        print("   WARNUNG konfig_geheim.json unlesbar (%s: %s)"
-              % (type(ex).__name__, ex))
-        return {}
-    return g if isinstance(g, dict) else {}
-
-
 def erinnerungs_topic(ort, geheim):
     """(Topic, geheim?) fuer die Abenderinnerung dieses Orts.
 
@@ -141,21 +121,12 @@ def erinnerungs_topic(ort, geheim):
     fuer den Poller).  Fehlt der Eintrag, laeuft es wie bisher ueber das
     oeffentliche Topic - mit Warnzeile, damit es nicht still so bleibt.
     """
-    je_ort = geheim.get("ntfy_erinnerung")
-    t = je_ort.get(ort["name"]) if isinstance(je_ort, dict) else None
-    if isinstance(t, str) and t.strip():
-        return t.strip(), True
-    return ort.get("ntfy_bewertung"), False
+    return versand.topic_fuer(ort, geheim, "ntfy_erinnerung")
 
 
 def sende(topic, titel, text, klick=None):
-    kopf = {"Title": titel.encode("utf-8"), "Tags": "sunny", "Priority": "low"}
-    if klick:
-        kopf["Click"] = klick
-    r = urllib.request.Request("%s/%s" % (NTFY, topic),
-                               data=text.encode("utf-8"), headers=kopf)
-    with urllib.request.urlopen(r, timeout=30) as f:
-        f.read()
+    # T-0090: eine Sendefunktion fuer beide Skripte (versand.py).
+    return versand.sende(topic, titel, text, "low", "sunny", klick)
 
 
 def main():
@@ -172,10 +143,9 @@ def main():
     # am Ende unter Sperre gegen den frischen Stand - der Versand liegt
     # dazwischen und darf die Datei nicht blockieren.
     zustand = lade(zpfad)
-    geheim = lade_geheim(BASIS)      # T-0077: geheimes Erinnerungs-Topic
+    geheim = versand.lade_geheim(BASIS)  # T-0077: geheimes Erinnerungs-Topic
 
-    jetzt = (datetime.fromisoformat(a.jetzt).replace(tzinfo=timezone.utc)
-             if a.jetzt else datetime.now(timezone.utc))
+    jetzt = versand.jetzt_aus(a.jetzt)      # T-0090: Offset umrechnen
     basis_url = (kfg.get("seiten_basis") or "").rstrip("/")
     gesendet = 0
     gebucht = []                  # [(ort, tag)] - was wirklich rausging
