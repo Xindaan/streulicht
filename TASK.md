@@ -9,6 +9,10 @@ E2 Alarm · E3 Oberflaeche.
 
 ## Doing
 
+> Claim 08.12.2026: T-0090, T-0091-Rest und T-0072 (Weg in `alarm.py`) bearbeitet
+> der Thread "Wetter: Versand und Auslieferung" im Worktree
+> `~/src/.worktrees/wetter-versand` (Branch `versand-2026-12`), bis 10.12.
+
 ### T-0072 WeatherNext 3 anbinden - ENTSCHIEDEN 08.09.2026
 Zuschnitt (a): die Faecherextraktion laeuft in us-east1, der Mac liest nur
 eine kleine JSON-Datei. `ecmwf_ifs025` bleibt Rueckfall - er ist genau ein
