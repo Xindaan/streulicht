@@ -24,9 +24,9 @@ der Waechter es meldet.
 - Pruefung: `.claude/skills/verify` baut die Seiten im Sandkasten und faehrt
   alle Tests (ein Befehl, rund 30 s, ohne Netz, ohne Push). Teststand
   08.12.: 967 Python-Pruefungen in 33 Dateien + 64 JS gruen.
-- Branch `versand-2026-12` (Worktree `~/src/.worktrees/wetter-versand`),
-  nicht gemergt, nicht gepusht: T-0090 Versand, T-0091 Auslieferung,
-  T-0072 WN3-Weg in `alarm.py` (abgeschaltet hinter Schwellenriegel).
+- 08.12. in main gemergt, nicht gepusht: T-0090 Versand, T-0091
+  Auslieferung, T-0072 WN3-Weg in `alarm.py` (abgeschaltet hinter
+  Schwellenriegel), T-0097 Erinnerung. Die Agenten laufen ab jetzt damit.
 - WN3 (T-0072): s*_WN3 = 0,7144 vorlaeufig entschieden (08.12.); es fehlen
   Uebergabe-Erzeuger in `wn3.py`, Abholschritt, Vehikel und Bucket.
 - Repo ist PUBLIC, pre-push-Guard aktiv (`tools/install_push_guard.sh`).
@@ -35,8 +35,6 @@ der Waechter es meldet.
 
 - Kontingent: zwei volle Laeufe (8.320) liegen knapp unter dem Tageslimit
   10.000; Gardena teilt die IP. Jeder Zusatzabruf muss in diese Bilanz.
-- Bis zum Merge des Branches: Alarm kann bei zwei Orten doppelt gehen,
-  ohne `web/index.html` verschwindet die Prognoseseite beim Force-Push.
 - Agenten scheitern still (T-0040, offen; T-0075 deckt nur das Seitenalter ab).
 - s* ist modellspezifisch: Umschalten auf WN3 nur mit `schwelle_score` 0,7144
   UND `schwelle_score_modell` "weathernext3" (Riegel in `alarm.py`).
@@ -45,8 +43,8 @@ der Waechter es meldet.
 
 ## Bei Dir
 
-- Branch `versand-2026-12` in main mergen (oder mich beauftragen), danach
-  `bash tools/install_push_guard.sh` im Haupt-Checkout und Push.
+- `bash tools/install_push_guard.sh` im Haupt-Checkout, danach Push von
+  main nach origin.
 - T-0072: Ja oder Nein zu Vehikel (e2-micro / Cloud Run) und Bucket in der
   Cloud - beides kostet ggf. Geld.
 - `gardena-wetter` steht in der veroeffentlichten Historie (e5a2480), in
