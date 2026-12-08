@@ -1151,38 +1151,14 @@ def ortseintrag(z, name):
 
 
 def sende_einmal(zpfad, name, tag, senden, p):
-    """Einen Alarm hoechstens einmal senden und SOFORT buchen.
+    """Alarm hoechstens einmal senden und sofort buchen (T-0090).
 
-    T-0090.  Vorher stand der gesendete Alarm bis zum Laufende nur im
-    Speicher.  Brach danach ein zweiter Ort am Kontingent ab, wurde nie
-    gebucht und der naechste Lauf sendete denselben Abend noch einmal.  Und
-    die Sperre "je Abend hoechstens ein Alarm" pruefte gegen den Stand vom
-    Laufbeginn: ein Handlauf neben dem Agentenlauf sendete doppelt.
-
-    Jetzt: unter der Zustandssperre frisch pruefen, senden, buchen - in einem
-    Zug.  Ein zweiter Lauf wartet an der Sperre und findet danach die
-    Buchung.  Die Sperre haelt so lange wie der Versand; der Timeout von
-    30 s gilt je Socket-Operation, ein tropfender Server haelt sie laenger
-    (Gate 08.12.2026: 40 s gemessen).  Andere Schreiber warten ohne Frist.  Wirft `senden`, wird nichts geschrieben: ein Abend, der als
-    gemeldet gilt, ohne dass eine Meldung ankam, wuerde nie nachgeholt.
-
-    Rueckgabe: "gesendet" oder "schon" (ein anderer Lauf war schneller).
+    Die Mechanik steht in versand.sende_einmal; hier nur die Alarmbuchung.
     """
-    ergebnis = []
-
-    def schritt(z):
-        eintrag = ortseintrag(z, name)
-        if tag in eintrag["alarme"]:
-            ergebnis.append("schon")
-            return
-        senden()
-        eintrag["alarme"][tag] = {
-            "gesendet": datetime.now(timezone.utc).isoformat(
-                timespec="seconds"), "p": p}
-        ergebnis.append("gesendet")
-
-    aktualisiere(zpfad, schritt)
-    return ergebnis[0]
+    return versand.sende_einmal(
+        zpfad, name, "alarme", tag, senden,
+        {"gesendet": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+         "p": p})
 
 
 def laufziele(jetzt, kfg, ort):

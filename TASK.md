@@ -206,11 +206,14 @@ Gate (zweites Modell) mit Proben unter dem Scratchpad; alle BELEGT.
       auch Tage entfernt (Probe: 16 Zeitschritte, dt_h bis 209,9 h, Exit 0).
       Abende ohne Block in der Datei muessen ausfallen. Die Altersgrenze
       (24 h, `WN3_MAX_ALTER_H`) ist seit 08.12. drin, deckt das nicht ab.
-- [ ] `erinnerung.py:184-186`, `:245-255`: dieselbe Klasse wie T-0090 -
+- [x] Erledigt 08.12.2026: `versand.sende_einmal` (gemeinsam fuer Alarm und
+      Erinnerung), Test 4b/4c, Rueckbau auf alten Code je rot.
+      Befund war: `erinnerung.py:184-186`, `:245-255`: dieselbe Klasse wie T-0090 -
       Buchung erst am Ende, ein paralleler Lauf sendet doppelt und
       ueberschreibt die fremde Buchung. Loesung wie `sende_einmal`.
-- [ ] `bewertungen_holen.py:224-225`: Ortseintrag ohne `abende` -> KeyError
-      (Klasse `ortseintrag`).
+- [x] `bewertungen_holen.py:224-225`: Ortseintrag ohne `abende` -> KeyError
+      (Klasse `ortseintrag`). Erledigt 08.12.2026 ohne eigenen Test
+      (Wert-Huerde: nur von Hand gekuerzte Staende; Gate-Probe belegte den Fall).
 - [ ] Gesendet, aber Schreiben scheitert (`alarm.py` `sende_einmal`): Log
       sagt "FEHLGESCHLAGEN", naechster Lauf sendet erneut. Keine Regression.
 - Bewusst so: Pflichtseiten koppeln alle Seiten - fehlt nur `bisher.html`,

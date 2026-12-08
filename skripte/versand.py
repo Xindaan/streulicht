@@ -18,6 +18,8 @@ import os
 import urllib.request
 from datetime import datetime, timezone
 
+from zustandsdatei import aktualisiere
+
 NTFY = "https://ntfy.sh"
 
 
@@ -88,3 +90,35 @@ def jetzt_aus(text):
     if t.tzinfo is None:
         return t.replace(tzinfo=timezone.utc)
     return t.astimezone(timezone.utc)
+
+
+def sende_einmal(zpfad, name, feld, tag, senden, buchung):
+    """Hoechstens einmal senden und SOFORT buchen - unter der Zustandssperre.
+
+    T-0090 (alarm.py) und T-0097 (erinnerung.py).  Vorher stand die Buchung
+    bis zum Laufende nur im Speicher und wurde gegen den Stand vom
+    Laufbeginn geprueft: ein Abbruch an einem spaeteren Ort verwarf sie, und
+    ein paralleler Lauf sendete denselben Abend ein zweites Mal.
+
+    Unter der Sperre: frisch pruefen, ob `zustand[name][feld][tag]` schon
+    steht; wenn nicht, `senden()` und `buchung` eintragen.  Wirft `senden`,
+    wird nichts geschrieben.  Die Sperre haelt so lange wie der Versand; der
+    Timeout von 30 s gilt je Socket-Operation, ein tropfender Server haelt
+    sie laenger (Gate 08.12.2026: 40 s).  Andere Schreiber warten ohne Frist.
+
+    Rueckgabe: "gesendet" oder "schon" (ein anderer Lauf war schneller).
+    """
+    ergebnis = []
+
+    def schritt(z):
+        e = z.setdefault(name, {})
+        f = e.setdefault(feld, {})
+        if tag in f:
+            ergebnis.append("schon")
+            return
+        senden()
+        f[tag] = buchung
+        ergebnis.append("gesendet")
+
+    aktualisiere(zpfad, schritt)
+    return ergebnis[0]

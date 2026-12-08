@@ -194,7 +194,7 @@ import erinnerung                                            # noqa: E402
 from sonnen.geometrie import sonnenuntergang as _su          # noqa: E402
 
 
-def lauf_erinnerung(wirft_bei):
+def lauf_erinnerung(wirft_bei, vor_versand=None):
     """Zwei Orte; `sende` wirft beim Ort mit diesem Namen."""
     d = tempfile.mkdtemp()
     os.makedirs(os.path.join(d, "daten"), exist_ok=True)
@@ -227,7 +227,11 @@ def lauf_erinnerung(wirft_bei):
     alt_b, alt_s = erinnerung.BASIS, erinnerung.sende
     alt_n = erinnerung.warte_auf_netz
     erinnerung.BASIS, erinnerung.sende = d, sende
-    erinnerung.warte_auf_netz = lambda *a, **k: True      # kein DNS im Test
+    # Der Netzwarter laeuft direkt vor dem ersten Versand - die Stelle fuer
+    # einen "parallelen Lauf", der inzwischen gebucht hat (T-0097).
+    erinnerung.warte_auf_netz = (
+        (lambda *a, **k: vor_versand(zpfad) or True) if vor_versand
+        else (lambda *a, **k: True))                       # kein DNS im Test
     ende = [None]
     sicher, sys.argv = sys.argv, ["erinnerung.py", "--konfig", kp,
                                   "--jetzt", jetzt.isoformat()]
@@ -327,6 +331,44 @@ pruefe(t.isoformat() == "2026-07-01T18:00:00+00:00",
 t = versand.jetzt_aus("2026-07-01T20:00")
 pruefe(t.isoformat() == "2026-07-01T20:00:00+00:00",
        "ohne Zone gilt UTC (%s)" % t.isoformat())
+
+
+print("\n4b. T-0097: Erinnerung - ein paralleler Lauf hat inzwischen gebucht")
+
+
+def schon_gebucht(zpfad):
+    zz = json.load(open(zpfad))
+    heute_ = str(_dt.date.today())
+    for o in ("berlin", "zweitort"):
+        zz[o].setdefault("erinnerungen", {})[heute_] = "parallel"
+    with open(zpfad, "w") as f:
+        json.dump(zz, f)
+
+
+z3, reihe3, ende3 = lauf_erinnerung(wirft_bei=None, vor_versand=schon_gebucht)
+pruefe(not reihe3, "kein zweiter Versand (%d)" % len(reihe3))
+pruefe(all(set(z3[o].get("erinnerungen", {}).values()) == {"parallel"}
+           for o in ("berlin", "zweitort")),
+       "die fremde Buchung bleibt stehen")
+
+print("\n4c. T-0097: Erinnerung - zweiter Ort stirbt ausserhalb des Versands")
+# Sofortbuchung: auch ein Absturz NACH dem ersten Versand verliert sie nicht.
+echt_gezogen = erinnerung.gezogen
+
+
+def gezogen_stirbt(name, tag, pro):
+    if name == "zweitort":
+        raise RuntimeError("Absturz (Test)")
+    return echt_gezogen(name, tag, pro)
+
+
+erinnerung.gezogen = gezogen_stirbt
+try:
+    z4, reihe4, _e = lauf_erinnerung(wirft_bei=None)
+finally:
+    erinnerung.gezogen = echt_gezogen
+pruefe(len(reihe4) == 1 and bool(z4["berlin"].get("erinnerungen")),
+       "Ort 1 gesendet UND gebucht, obwohl der Lauf danach starb")
 
 print()
 if fehler:

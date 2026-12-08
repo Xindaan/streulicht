@@ -41,7 +41,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sonnen.geometrie import sonnenuntergang  # noqa: E402
 import logbuch  # noqa: E402
 from netz import warte_auf_netz  # noqa: E402
-from zustandsdatei import aktualisiere, lade  # noqa: E402
+from zustandsdatei import lade  # noqa: E402
 import versand  # noqa: E402
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -181,8 +181,8 @@ def main():
             print("   %s: ausserhalb des Fensters" % ort["name"])
             continue
 
-        eintrag = zustand.setdefault(ort["name"], {"abende": {}, "alarme": {}})
-        erinnert = eintrag.setdefault("erinnerungen", {})
+        eintrag = zustand.get(ort["name"]) or {}
+        erinnert = dict(eintrag.get("erinnerungen") or {})
         if str(tag) in erinnert:
             print("   %s %s: schon aufgefordert" % (ort["name"], tag))
             continue
@@ -230,12 +230,23 @@ def main():
         if not netz_geprueft:
             warte_auf_netz()
             netz_geprueft = True
+        # T-0097 (Gate 08.12.2026, Klasse T-0090): unter der Sperre frisch
+        # pruefen, senden und SOFORT buchen.  Vorher wurde erst am Laufende
+        # gebucht: ein paralleler Lauf sendete doppelt und die Buchung
+        # ueberschrieb die fremde.
         try:
-            sende(topic, titel, text, klick)
+            wie = versand.sende_einmal(
+                zpfad, ort["name"], "erinnerungen", str(tag),
+                lambda: sende(topic, titel, text, klick),
+                jetzt.isoformat(timespec="seconds"))
         except Exception as ex:
             print("   %s %s: Versand fehlgeschlagen (%s: %s) - nicht gebucht"
                   % (ort["name"], tag, type(ex).__name__, ex))
             fehlversuche.append("%s %s" % (ort["name"], tag))
+            continue
+        if wie == "schon":
+            print("   %s %s: schon aufgefordert (paralleler Lauf)"
+                  % (ort["name"], tag))
             continue
         erinnert[str(tag)] = jetzt.isoformat(timespec="seconds")
         gebucht.append((ort["name"], str(tag)))
@@ -244,15 +255,7 @@ def main():
               % (ort["name"], tag,
                  " (nachgeholt, +%.0f min)" % d if nachgeholt else ""))
 
-    if not a.trocken and gebucht:
-        def buchen(z):
-            # Nur HINZUFUEGEN, nie ueberschreiben: was ein anderer Agent
-            # inzwischen geschrieben hat, bleibt unangetastet.
-            zeit = jetzt.isoformat(timespec="seconds")
-            for name, tag in gebucht:
-                e = z.setdefault(name, {"abende": {}, "alarme": {}})
-                e.setdefault("erinnerungen", {})[tag] = zeit
-        aktualisiere(zpfad, buchen)   # T-0051 atomar, T-0058 unter Sperre
+    # Gebucht ist schon beim Versand (versand.sende_einmal, T-0097).
     print("Aufforderungen gesendet: %d" % gesendet)
     if fehlversuche:
         # Erst NACH dem Buchen der erfolgreichen: der Fehlercode betrifft nur
