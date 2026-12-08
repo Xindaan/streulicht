@@ -121,7 +121,10 @@ def sammle(zellen, variablen, modell, tage, block=25):
 
 
 z_ecmwf, ende, _a = lauf("ecmwf_ifs025", abfrage=sammle)
-uebergabe = {"modell": alarm.WN3, "lauf": "2026-01-01T00:00+00:00",
+import datetime as _dt                                       # noqa: E402
+LAUF = _dt.datetime.now(_dt.timezone.utc).replace(
+    minute=0, second=0, microsecond=0).isoformat(timespec="minutes")
+uebergabe = {"modell": alarm.WN3, "lauf": LAUF,
              "gitter": alarm.GITTER,
              "zellen": {"%d,%d" % zz: h for zz, h in gesammelt.items()}}
 z_wn3, ende, abrufe = lauf(alarm.WN3, schwelle_modell=alarm.WN3,
@@ -140,8 +143,7 @@ pruefe(len(set(kern(z_ecmwf).values())) > 1,
        "die Daten unterscheiden die Abende (sonst bewiese 'gleich' nichts)")
 pruefe(kern(z_wn3) and kern(z_wn3) == kern(z_ecmwf),
        "p und Median je Abend identisch (%d Abende)" % len(kern(z_wn3)))
-pruefe(z_wn3.get("berlin", {}).get("stand", {}).get("modelllauf")
-       == "2026-01-01T00:00+00:00",
+pruefe(z_wn3.get("berlin", {}).get("stand", {}).get("modelllauf") == LAUF,
        "der Modelllauf kommt aus der Uebergabe")
 
 print("\n3. Luecke in der Uebergabe: laut scheitern, nichts buchen")
@@ -162,6 +164,11 @@ falsch = dict(uebergabe, gitter=0.5)
 z, ende, _a = lauf(alarm.WN3, schwelle_modell=alarm.WN3, uebergabe=falsch)
 pruefe(isinstance(ende, SystemExit) and not z.get("berlin", {}).get("laeufe"),
        "Uebergabe auf anderem Gitter: ebenso")
+
+alt_ = dict(uebergabe, lauf="2026-01-01T00:00+00:00")
+z, ende, _a = lauf(alarm.WN3, schwelle_modell=alarm.WN3, uebergabe=alt_)
+pruefe(isinstance(ende, SystemExit) and not z.get("berlin", {}).get("laeufe"),
+       "veraltete Uebergabe (Lauf > 24 h): ebenso")
 
 print()
 if fehler:

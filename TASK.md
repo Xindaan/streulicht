@@ -199,6 +199,23 @@ je Vorlaufstufe. BSS erst, wenn genug Archiv da ist (T-0003).
 
 ## Backlog
 
+### T-0097 Gate-Befunde zum Branch versand-2026-12 (08.12.2026)
+Gate (zweites Modell) mit Proben unter dem Scratchpad; alle BELEGT.
+- [ ] **Vor dem Umschalten auf WN3 blockierend:** `wn3_abfrage` prueft die
+      Zeitabdeckung nicht; `naechster_schritt` nimmt jeden naechsten Schritt,
+      auch Tage entfernt (Probe: 16 Zeitschritte, dt_h bis 209,9 h, Exit 0).
+      Abende ohne Block in der Datei muessen ausfallen. Die Altersgrenze
+      (24 h, `WN3_MAX_ALTER_H`) ist seit 08.12. drin, deckt das nicht ab.
+- [ ] `erinnerung.py:184-186`, `:245-255`: dieselbe Klasse wie T-0090 -
+      Buchung erst am Ende, ein paralleler Lauf sendet doppelt und
+      ueberschreibt die fremde Buchung. Loesung wie `sende_einmal`.
+- [ ] `bewertungen_holen.py:224-225`: Ortseintrag ohne `abende` -> KeyError
+      (Klasse `ortseintrag`).
+- [ ] Gesendet, aber Schreiben scheitert (`alarm.py` `sende_einmal`): Log
+      sagt "FEHLGESCHLAGEN", naechster Lauf sendet erneut. Keine Regression.
+- Bewusst so: Pflichtseiten koppeln alle Seiten - fehlt nur `bisher.html`,
+  geht auch `index.html` nicht raus (lieber alte Fassung als Luecke).
+
 ### Befunde aus dem Aufraeumlauf vom 21.11.2026 (T-0090 bis T-0096)
 Lesepass ueber den ganzen Code, danach selbst nachgemessen, was sich
 ausfuehren liess. Behoben ist, was belegbar war und nicht auf dem Versand-

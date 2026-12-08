@@ -185,6 +185,7 @@ def schreibe_archiv(name, tag, fenster, init, jetzt, kfg, abende):
 # Je Zelle genau das, was wn3.abfrage() liefert - dieselbe Form wie Open-Meteo.
 WN3 = "weathernext3"
 WN3_UEBERGABE = ("daten", "wn3", "faecher.json")
+WN3_MAX_ALTER_H = 24        # aelter: kein Lauf aus dieser Datei
 
 
 class WN3Luecke(RuntimeError):
@@ -230,6 +231,15 @@ def wn3_abfrage(zellen, variablen):
     if fehlt:
         raise WN3Luecke("Uebergabe ohne %d Eintraege, z.B. %s"
                         % (len(fehlt), ", ".join(fehlt[:5])))
+    # Gate 08.12.2026: eine alte Datei lieferte dt_h bis 66 h, ohne Fehler.
+    try:
+        alter = (datetime.now(timezone.utc)
+                 - datetime.fromisoformat(d["lauf"])).total_seconds() / 3600
+    except (KeyError, TypeError, ValueError):
+        raise WN3Luecke("Uebergabe ohne lesbaren Lauf (%r)" % d.get("lauf"))
+    if alter > WN3_MAX_ALTER_H:
+        raise WN3Luecke("Uebergabe-Lauf %s ist %.0f h alt (Grenze %d h)"
+                        % (d["lauf"], alter, WN3_MAX_ALTER_H))
     melde("   WN3-Uebergabe: %d Zellen, Lauf %s" % (len(aus), d.get("lauf")))
     return aus
 
@@ -1151,8 +1161,9 @@ def sende_einmal(zpfad, name, tag, senden, p):
 
     Jetzt: unter der Zustandssperre frisch pruefen, senden, buchen - in einem
     Zug.  Ein zweiter Lauf wartet an der Sperre und findet danach die
-    Buchung.  Die Sperre haelt hoechstens so lange wie der Versand (Timeout
-    30 s).  Wirft `senden`, wird nichts geschrieben: ein Abend, der als
+    Buchung.  Die Sperre haelt so lange wie der Versand; der Timeout von
+    30 s gilt je Socket-Operation, ein tropfender Server haelt sie laenger
+    (Gate 08.12.2026: 40 s gemessen).  Andere Schreiber warten ohne Frist.  Wirft `senden`, wird nichts geschrieben: ein Abend, der als
     gemeldet gilt, ohne dass eine Meldung ankam, wuerde nie nachgeholt.
 
     Rueckgabe: "gesendet" oder "schon" (ein anderer Lauf war schneller).
