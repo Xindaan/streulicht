@@ -59,7 +59,8 @@ der Waechter es meldet.
 
 1. T-0072: `wn3.py` voller Lauf schreibt Uebergabeformat inkl. Pass-2-Zellen,
    dann Abholschritt (nach Ja zu Vehikel/Bucket).
-2. T-0091 Rest: Guard prueft je Commit den ganzen Baum statt des Diffs.
+2. T-0097: Gate-Befunde, zuerst `erinnerung.py` sofort buchen (wie T-0090);
+   WN3-Zeitabdeckung vor jedem Umschalten.
 3. T-0008 Dispersion und Skill ueber Vorlauf (nach Winter/Fruehjahr).
 
 ## Termine
