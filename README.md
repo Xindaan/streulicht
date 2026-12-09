@@ -809,7 +809,7 @@ Holt `curl` die Seite gar nicht, liegt es an GitHub Pages.
 | `skripte/rueckschau.py` | erzeugt die lokale Seite `web/rueckschau.html`: Score an vergangenen Abenden; wird nicht ausgeliefert |
 | `skripte/diagnose.py` | erzeugt die lokale Seite `web/diagnose.html`: Foto neben Vertikalschnitt; wird nicht ausgeliefert |
 | `sonnen/grib2.py` | GRIB2-Leser fuer die Wolkenmaske, ohne Fremdbibliothek |
-| `betrieb/*.plist` | Vorlagen der vier launchd-Agenten (Kopie dessen, was installiert ist) |
+| `betrieb/*.plist` | Vorlagen der vier launchd-Agenten; vor dem Installieren den Platzhalter `BENUTZER` im Home-Pfad ersetzen |
 | `betrieb/anforderungen.txt` | die zwei Fremdpakete, mit Begruendung wofuer |
 
 ### Tests

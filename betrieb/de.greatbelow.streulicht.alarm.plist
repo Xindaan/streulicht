@@ -6,14 +6,14 @@
 	<string>de.greatbelow.streulicht.alarm</string>
 	<key>ProgramArguments</key>
 	<array>
-		<string>/Users/Andre/src/wetter/.venv/bin/python3</string>
-		<string>/Users/Andre/src/wetter/skripte/alarm.py</string>
+		<string>/Users/BENUTZER/src/wetter/.venv/bin/python3</string>
+		<string>/Users/BENUTZER/src/wetter/skripte/alarm.py</string>
 		<string>--geplant</string>
 	</array>
 	<key>StandardErrorPath</key>
-	<string>/Users/Andre/src/wetter/daten/alarm.log</string>
+	<string>/Users/BENUTZER/src/wetter/daten/alarm.log</string>
 	<key>StandardOutPath</key>
-	<string>/Users/Andre/src/wetter/daten/alarm.log</string>
+	<string>/Users/BENUTZER/src/wetter/daten/alarm.log</string>
 	<key>StartCalendarInterval</key>
 	<array>
 		<dict>
@@ -162,6 +162,6 @@
 		</dict>
 	</array>
 	<key>WorkingDirectory</key>
-	<string>/Users/Andre/src/wetter</string>
+	<string>/Users/BENUTZER/src/wetter</string>
 </dict>
 </plist>

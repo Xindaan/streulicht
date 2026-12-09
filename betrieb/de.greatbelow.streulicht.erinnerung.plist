@@ -4,10 +4,10 @@
 <plist version="1.0"><dict>
   <key>Label</key><string>de.greatbelow.streulicht.erinnerung</string>
   <key>ProgramArguments</key>
-  <array><string>/Users/Andre/src/wetter/.venv/bin/python3</string><string>/Users/Andre/src/wetter/skripte/erinnerung.py</string></array>
-  <key>WorkingDirectory</key><string>/Users/Andre/src/wetter</string>
-  <key>StandardOutPath</key><string>/Users/Andre/src/wetter/daten/erinnerung.log</string>
-  <key>StandardErrorPath</key><string>/Users/Andre/src/wetter/daten/erinnerung.log</string>
+  <array><string>/Users/BENUTZER/src/wetter/.venv/bin/python3</string><string>/Users/BENUTZER/src/wetter/skripte/erinnerung.py</string></array>
+  <key>WorkingDirectory</key><string>/Users/BENUTZER/src/wetter</string>
+  <key>StandardOutPath</key><string>/Users/BENUTZER/src/wetter/daten/erinnerung.log</string>
+  <key>StandardErrorPath</key><string>/Users/BENUTZER/src/wetter/daten/erinnerung.log</string>
   <key>StartCalendarInterval</key><array><dict><key>Hour</key><integer>0</integer><key>Minute</key><integer>15</integer></dict>
 <dict><key>Hour</key><integer>1</integer><key>Minute</key><integer>15</integer></dict>
 <dict><key>Hour</key><integer>2</integer><key>Minute</key><integer>15</integer></dict>

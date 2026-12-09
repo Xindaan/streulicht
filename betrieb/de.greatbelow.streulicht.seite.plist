@@ -6,13 +6,13 @@
 	<string>de.greatbelow.streulicht.seite</string>
 	<key>ProgramArguments</key>
 	<array>
-		<string>/Users/Andre/src/wetter/.venv/bin/python3</string>
-		<string>/Users/Andre/src/wetter/skripte/ausliefern.py</string>
+		<string>/Users/BENUTZER/src/wetter/.venv/bin/python3</string>
+		<string>/Users/BENUTZER/src/wetter/skripte/ausliefern.py</string>
 	</array>
 	<key>StandardErrorPath</key>
-	<string>/Users/Andre/src/wetter/daten/seite.log</string>
+	<string>/Users/BENUTZER/src/wetter/daten/seite.log</string>
 	<key>StandardOutPath</key>
-	<string>/Users/Andre/src/wetter/daten/seite.log</string>
+	<string>/Users/BENUTZER/src/wetter/daten/seite.log</string>
 	<key>StartCalendarInterval</key>
 	<array>
 		<dict>
@@ -881,6 +881,6 @@
 		</dict>
 	</array>
 	<key>WorkingDirectory</key>
-	<string>/Users/Andre/src/wetter</string>
+	<string>/Users/BENUTZER/src/wetter</string>
 </dict>
 </plist>

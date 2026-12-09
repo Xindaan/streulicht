@@ -735,6 +735,15 @@ Tatsachen. Offen:
 
 Aeltere Done-Eintraege (vor 2026-10-01): `docs/task_done_bis_2026-Q3.md`.
 
+### T-0098 Home-Pfad aus den plist-Vorlagen (09.12.2026) -- **ERLEDIGT 09.12.2026**
+
+Die vier Vorlagen in `betrieb/` trugen den Home-Pfad des Maintainers (public
+Repo). Jetzt Platzhalter `BENUTZER` im Home-Pfad, README-Dateitabelle sagt, dass er
+vor dem Installieren ersetzt wird. Installierte Kopien in
+`~/Library/LaunchAgents` unveraendert. `test_logbuch.py` und
+`test_lauffenster.py` gruen, `plutil -lint` ok. Der alte Pfad bleibt in der
+Historie.
+
 ### 21.11.2026 &mdash; Maintainer-Freigaben aus dem Aufraeumlauf
 
 - T-0091 (Teil): pre-push-Guard fail-closed bei technischem Fehler, Test
