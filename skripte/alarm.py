@@ -1340,12 +1340,19 @@ def raeume(eintrag, heute):
     Bytes und tragen die Idempotenz bzw. die Fensterbuchhaltung.  Wer sie
     raeumt, riskiert einen doppelten Push oder einen doppelten Lauf, und
     spart dafuer nichts Messbares.
+
+    Ein Abend mit Alarm bleibt ebenfalls, bewertet oder nicht (T-0103): die
+    Bilanzseite zeigt jeden Alarmabend und schrieb nach der Raeumung "keine
+    Prognose fuer diesen Abend gerechnet" - falsch, gerechnet war sie.
     """
     grenze = heute - timedelta(days=BEHALTEN_TAGE)
+    alarme = eintrag.get("alarme") or {}
     weg = []
     for t, e in (eintrag.get("abende") or {}).items():
         if e.get("bewertung") is not None:
             continue                       # bewertet: bleibt, immer
+        if t in alarme:
+            continue                       # Alarmabend: bleibt, immer (T-0103)
         try:
             d = date.fromisoformat(t)
         except (TypeError, ValueError):

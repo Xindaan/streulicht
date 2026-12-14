@@ -62,10 +62,14 @@ eintrag = {"abende": {
     tag(365): {"p": 0.2, "bewertung": 4},        # alt, ABER bewertet
     tag(500): {"p": 0.2, "bewertung": 0},        # Note 0 ist eine Antwort
     "kaputt": {"p": 0.2},                        # unlesbarer Schluessel
-}, "alarme": {}}
+    tag(60):  {"p": 0.57},                       # alt, unbewertet, ALARM
+}, "alarme": {tag(60): {"p": 0.57}}}
 n = alarm.raeume(eintrag, HEUTE)
 uebrig = set(eintrag["abende"])
 pruefe(n == 2, "zwei Abende geraeumt (%d)" % n)
+pruefe(tag(60) in uebrig,
+       "ein alter Alarmabend ohne Note bleibt (T-0103: sonst meldet die "
+       "Bilanz 'keine Prognose gerechnet')")
 pruefe(tag(1) in uebrig and tag(29) in uebrig,
        "frische Abende bleiben")
 pruefe(tag(31) not in uebrig and tag(400) not in uebrig,

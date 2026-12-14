@@ -175,8 +175,13 @@ Rangkorrelation mit Vertrauensband, Zahl der gueltigen Noten.
 `raeume()` in `alarm.py` loescht unbewertete Abende nach 30 Tagen auch dann,
 wenn sie einen Eintrag in `alarme` haben; die Bilanz zeigt fuer 26.09. und
 30.09. "keine Prognose ... gerechnet" (live nachgeprueft). Keine Entscheidung noetig.
-- [ ] `raeume()` behaelt Abende mit Alarm; Test mit Negativprobe.
-- [ ] 26.09. und 30.09. aus `daten/archiv/berlin/` unter Sperre nachtragen.
+- [x] `raeume()` behaelt Abende mit Alarm; Test in `test_zustandspflege.py`,
+      Negativprobe (Bedingung entfernt -> 2 FEHL). 14.12.2026.
+- [x] 26.09. und 30.09. aus dem Archiv unter Sperre nachgetragen (14.12.2026,
+      letzter Lauf 14:20 UTC, p = 0,569 wie im Alarmeintrag).
+- [ ] Nach dem Merge erneut nachtragen: der Betrieb auf `main` raeumt sie mit
+      dem alten `raeume()` beim naechsten Lauf wieder weg. Skript
+      `wetter_t0103_nachtragen.py` im Notizordner der Sitzung vom 14.12. (idempotent).
 
 ### T-0104 Push am Abend selbst nachholen, Vorab-Push klaeren (Grundreview G5, G3, 14.12.2026)
 G5: scheitert der Push im Abendlauf, wird der Alarm nicht gebucht, das
