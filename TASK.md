@@ -214,14 +214,6 @@ sieben hoechsten Vorhersagen ohne gueltige Note.
 - [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): Vormittagslauf im Winter aussetzen.
 - [ ] Umsetzen (Monate aus den Daten: wann rechnet der Vormittagslauf auf dem Vortags-18z).
 
-### T-0099 Tippziele der Abendachse: 44 px gegen elf Spalten (14.12.2026)
-Aus T-0088 (Rest von T-0080, uiux#13). Elf Abende auf 339 px ergeben 31 px
-Spaltenbreite (26 px bei 320 px); 44 px passt geometrisch nicht.
-Vorlage: `docs/entscheidungen-2026-12-14.md` Nr. 1, Empfehlung A (Ausnahme
->= 24 px nach WCAG 2.5.8 in `docs/ui-referenz.md` plus Breitentest).
-- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): A (Ausnahme >= 24 px plus Breitentest).
-- [ ] Umsetzen.
-
 ### T-0100 Nachtlauf teilt nie den Cache mit dem Vormittagslauf (14.12.2026)
 Aus T-0088 (Nachzaehlung zu T-0087). 09.10.-14.12.: 18z des Vortags erst ab
 04:20 Ortszeit (62 von 62 Tagen), die zwei Nachtlaeufe (11.10., 25.11.)
@@ -809,6 +801,15 @@ Tatsachen. Offen:
 ## Done
 
 Aeltere Done-Eintraege (vor 2026-10-01): `docs/task_done_bis_2026-Q3.md`.
+
+### T-0099 Tippziele der Abendachse: 44 px gegen elf Spalten (14.12.2026) -- **ERLEDIGT 14.12.2026**
+Aus T-0088 (Rest von T-0080, uiux#13). Elf Abende auf 339 px ergeben 31 px
+Spaltenbreite (26 px bei 320 px); 44 px passt geometrisch nicht.
+Vorlage: `docs/entscheidungen-2026-12-14.md` Nr. 1, Empfehlung A (Ausnahme
+>= 24 px nach WCAG 2.5.8 in `docs/ui-referenz.md` plus Breitentest).
+- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): A (Ausnahme >= 24 px plus Breitentest).
+- [x] Umgesetzt: Ausnahme in `docs/ui-referenz.md`, Breitentest in
+      `test_ui_paket.py` (25,8 px bei 320 px); Negativprobe Rand 40 px -> FEHL.
 
 ### T-0088 Restpunkte aus dem Review-Block (21.10.2026) -- **ERLEDIGT 14.12.2026**
 - bewertung#4: Note 1 vom 18.08. (erfasst 04:26 Ortszeit, gemeint der 17.08.)

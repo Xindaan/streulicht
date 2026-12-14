@@ -436,6 +436,21 @@ try:
            "Marke 'unauffaellig': gedaempft (%s)"
            % kaskade(html, ["marke", "unauffaellig"]))
 
+    # --- Tippziele der Abendachse (T-0099, Entscheidung 14.12.2026) -----------
+    # 44 px Breite passen nicht: elf Abende auf 284 px.  Festgeschrieben ist
+    # die Ausnahme in docs/ui-referenz.md: je Marke >= 24 px breit (WCAG 2.2,
+    # 2.5.8 AA) und >= 44 px hoch.  Gerechnet fuer das schmalste Telefon
+    # (320 px) und die volle Abendzahl aus der Konfiguration.
+    _m = re.search(r"\.achse\{[^}]*margin:0 (\d+)px", html)
+    _abende = json.load(open(os.path.join(BASIS, "konfig.json")))[
+        "vorlauf_tage"] + 1
+    _breite = (320 - 2 * int(_m.group(1))) / _abende if _m else 0
+    pruefe(_breite >= 24,
+           "Abendachse bei 320 px: %.1f px je Marke (>= 24, WCAG 2.5.8)"
+           % _breite)
+    pruefe(seite.ACHSE_PX >= 44,
+           "Marken sind %d px hoch (>= 44)" % seite.ACHSE_PX)
+
     # --- sichtbare Texte der gebauten Seite ----------------------------------
     t = sichtbar(html)
     pruefe("< 6 % Wahrscheinlichkeit" in t and "0 % Wahrscheinlichkeit" not in t,

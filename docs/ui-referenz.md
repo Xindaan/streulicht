@@ -225,6 +225,12 @@ Tastflaechen (Hausstandard 34-40, aber einhaendige Abendbedienung),
 `prefers-reduced-motion`-Guard (hat `rezept-grid` nicht, die Zweitreferenz
 fuenfmal), und neutrale statt blauer Wolkenbaender.
 
+**Ausnahme Abendachse** (Entscheidung 14.12.2026, T-0099): Elf Abende passen
+auf dem Telefon nicht in 44 px breite Spalten (320 px Breite ergeben 26 px,
+375 px ergeben 31 px). Fuer die Marken der Abendachse gilt deshalb: mindestens
+24 px breit (WCAG 2.2, 2.5.8 AA) und die volle Achsenhoehe (200 px) als
+Tippflaeche. Geprueft in `skripte/test_ui_paket.py`.
+
 # Teil 4 — Nachtrag: die Zweitreferenz in Bewegung und auf dem Telefon
 
 Am 14.08.2026 nachgeholt, was hier zuvor als ungeprueft stand.
