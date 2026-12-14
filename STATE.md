@@ -1,6 +1,6 @@
 # STATE
 
-Stand 08.12.2026. Langtext bis 13.10.: `docs/state_archiv_2026-10-21.md` (wortgleich).
+Stand 14.12.2026. Langtext bis 13.10.: `docs/state_archiv_2026-10-21.md` (wortgleich).
 
 ## Ziel
 
@@ -19,57 +19,55 @@ der Waechter es meldet.
 
 - Betrieb: vier launchd-Agenten (alarm, bewertung, erinnerung, seite;
   `betrieb/*.plist`, Interpreter `.venv/bin/python3`) plus GitHub-Action
-  `.github/workflows/waechter.yml` (alle 6 h). Pass-2-Deckel 200, ein Lauf
-  ca. 4.160 Kontingent-Einheiten. Modell `ecmwf_ifs025`.
-- Pruefung: `.claude/skills/verify` baut die Seiten im Sandkasten und faehrt
-  alle Tests (ein Befehl, rund 30 s, ohne Netz, ohne Push). Teststand
-  08.12.: 967 Python-Pruefungen in 33 Dateien + 64 JS gruen.
-- 08.12. in main gemergt und gepusht, Guard neu installiert: T-0090 Versand, T-0091
-  Auslieferung, T-0072 WN3-Weg in `alarm.py` (abgeschaltet hinter
-  Schwellenriegel), T-0097 Erinnerung. Die Agenten laufen ab jetzt damit.
-- WN3 (T-0072): s*_WN3 = 0,7144 vorlaeufig entschieden (08.12.); es fehlen
-  Uebergabe-Erzeuger in `wn3.py`, Abholschritt, Vehikel und Bucket.
+  `.github/workflows/waechter.yml` (alle 6 h). Modell `ecmwf_ifs025`.
+  09.10.-13.12.: 64 von 66 Tagen mit Lauf, seit ~02.12. keine Kontingentabbrueche.
+- Pruefung: `.claude/skills/verify` (ein Befehl, ~30 s, ohne Netz, ohne Push).
+  Teststand 14.12.: 971 Python-Pruefungen in 33 Dateien + 64 JS gruen.
+- Grundreview 14.12. (`docs/grundreview_2026-12-14.md`): Betrieb stabil, aber
+  die Bilanz misst nichts, Noten versiegt (Nov 1, Dez 0), beide Alarmabende
+  unbewertet; zwei Fehler (G4 Bilanz, G5 Push am Abend) -> T-0102 bis T-0107.
+- Branch `claude/gifted-noether-02b2b0`: T-0088 und Grundreview, nicht gemergt.
 - Repo ist PUBLIC, pre-push-Guard aktiv (`tools/install_push_guard.sh`).
 
 ## Live-Risiken / Stolpersteine
 
-- Kontingent: zwei volle Laeufe (8.320) liegen knapp unter dem Tageslimit
-  10.000; Gardena teilt die IP. Jeder Zusatzabruf muss in diese Bilanz.
-- Agenten scheitern still (T-0040, offen; T-0075 deckt nur das Seitenalter ab).
+- Kontingent: zwei volle Laeufe liegen knapp unter dem Tageslimit 10.000;
+  Gardena teilt die IP. Jeder Zusatzabruf muss in diese Bilanz.
+- Scheitert der Push im Abendlauf, holt ihn kein Lauf am selben Abend nach (G5, T-0104).
+- Das Erfolgskriterium ist mit heutiger Datenlage nicht pruefbar (keine
+  Treffer-Definition, ~3 Alarme in 8 Wochen, Winter fast ohne Ereignisse).
 - s* ist modellspezifisch: Umschalten auf WN3 nur mit `schwelle_score` 0,7144
   UND `schwelle_score_modell` "weathernext3" (Riegel in `alarm.py`).
-- Die Quantilbruecke Analyse -> ENS-Member ist nie gemessen (T-0020); fuer
-  WN3 gilt dieselbe offene Bruecke p50-Feld -> Member.
 
 ## Bei Dir
 
-- T-0072: Ja oder Nein zu Vehikel (e2-micro / Cloud Run) und Bucket in der
-  Cloud - beides kostet ggf. Geld.
-- `gardena-wetter` steht in der veroeffentlichten Historie (e5a2480), in
-  TASK.md und `docs/review-2026-10-09.md`: so lassen oder auch dort tilgen?
-- Optional Repo-Secret `NTFY_WAECHTER` (T-0075); neues Topic `ntfy_erinnerung`
-  (T-0077); `sicherung_ordner` und Time-Machine-Ziel (T-0081).
-- Erfolgskriterium oben bestaetigen oder korrigieren.
+- T-0102: Was ist ein Treffer (Vorschlag Note >= 4) - und Erfolgskriterium
+  neu fassen (Vorschlag im Grundreview Abschnitt 5).
+- T-0105: Kommt die Abenderinnerung am Telefon noch an? Noten an
+  auffaelligen Abenden mit normaler Prioritaet erfragen?
+- T-0106: WN3 parken (dann entfaellt die Cloud-/Geldfrage aus T-0072)?
+- T-0104 (G3), T-0099, T-0100: je Vorlage in `docs/entscheidungen-2026-12-14.md` bzw. im Task.
+- Offen wie bisher: `gardena-wetter` in Historie/TASK/Review-Doku (T-0089);
+  Repo-Secret `NTFY_WAECHTER` (T-0075); Topic `ntfy_erinnerung` (T-0077,
+  Erinnerung laeuft ueber das oeffentliche Topic); `sicherung_ordner` (T-0081).
 
 ## Next actions
 
-1. T-0072: `wn3.py` voller Lauf schreibt Uebergabeformat inkl. Pass-2-Zellen,
-   dann Abholschritt (nach Ja zu Vehikel/Bucket).
-2. T-0097 Rest: WN3-Zeitabdeckung pruefen (vor jedem Umschalten auf WN3).
-3. T-0008 Dispersion und Skill ueber Vorlauf (nach Winter/Fruehjahr).
+1. T-0103: `raeume()` behaelt Alarmabende, 26.09./30.09. aus dem Archiv nachtragen.
+2. T-0104 Teil G5: Push am Abend wiederholen, Abendfenster bei Fehlschlag nicht buchen.
+3. T-0102: Bilanz rechnen (nach Treffer-Definition).
 
 ## Termine
 
-- 16.10. bis 30.10.2026 verstrichen: s*/p* aus dem Livearchiv nachziehen (T-0020) offen.
-- Fruehjahr 2027: s*_WN3 mit laengerer Referenz nachmessen (T-0072).
-- Winter/Fruehjahr 2026/27, undatiert: Q fuer "auffaellig" (T-0084) und
-  Vorlauf-Aussage (T-0085) neu messen.
+- Fruehjahr 2027: Q fuer "auffaellig" (T-0101), s*/p* aus dem Livearchiv
+  (T-0020), s*_WN3 (T-0072) mit laengerer Referenz.
+- Winter/Fruehjahr 2026/27: Vorlauf-Aussage (T-0085) neu messen.
 
 ## Letzte Done
 
+- 14.12.2026 Grundreview: `docs/grundreview_2026-12-14.md`, Tasks T-0102 bis T-0107.
+- 14.12.2026 T-0088: Note 18.08. -> 17.08. umgebucht; Vorlagen T-0099, T-0100; T-0101.
 - 08.12.2026 T-0072 (Teil): s*_WN3 vorlaeufig, WN3-Weg in `alarm.py` mit Riegel.
 - 08.12.2026 T-0091 (Auslieferung): kein Push ohne Pflichtseite, Fingerabdruck mit Namen.
 - 08.12.2026 T-0090: Alarm sofort unter Sperre gebucht, `versand.py`.
-- 21.11.2026 T-0091/T-0092/T-0094 (Teile): Guard fail-closed, Deckel 200, `wn3.py` ohne Vorgabe.
-- 21.11.2026 Aufraeumlauf: verify-Skill, 4 Fehler, Tests, toter Code, Dopplungen.
 <!-- snapshot-ende -->

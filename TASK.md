@@ -163,6 +163,43 @@ stehen im Backlog-Block T-0072.
 
 ## Next
 
+### T-0102 Bilanz rechnen statt ankuendigen (Grundreview G1, 14.12.2026)
+`skripte/bisher.py:325-333` ist Platzhaltertext. Bilanzseite soll aus Archiv
+und Noten rechnen: Alarme gegen Monatsklimatologie, Notenverteilung je Stufe,
+Rangkorrelation mit Vertrauensband, Zahl der gueltigen Noten.
+- [ ] Entscheidung Maintainer: Treffer-Definition (Vorschlag Note >= 4,
+      "nicht gesehen" zaehlt nicht) und Erfolgskriterium neu fassen
+      (`docs/grundreview_2026-12-14.md` Abschnitt 5).
+- [ ] Umsetzen mit Test und Negativprobe.
+
+### T-0103 Alarmabende nicht wegraeumen (Grundreview G4, 14.12.2026)
+`raeume()` in `alarm.py` loescht unbewertete Abende nach 30 Tagen auch dann,
+wenn sie einen Eintrag in `alarme` haben; die Bilanz zeigt fuer 26.09. und
+30.09. "keine Prognose ... gerechnet" (live nachgeprueft). Keine Entscheidung noetig.
+- [ ] `raeume()` behaelt Abende mit Alarm; Test mit Negativprobe.
+- [ ] 26.09. und 30.09. aus `daten/archiv/berlin/` unter Sperre nachtragen.
+
+### T-0104 Push am Abend selbst nachholen, Vorab-Push klaeren (Grundreview G5, G3, 14.12.2026)
+G5: scheitert der Push im Abendlauf, wird der Alarm nicht gebucht, das
+Fenster aber schon - kein Lauf holt ihn am selben Abend nach. G3: ein Push
+bei Vorlauf >= 1 sperrt den Abend fuer jeden spaeteren Push.
+- [ ] G5 ohne Entscheidung: Sendeversuche wiederholen; bleibt er erfolglos
+      und der Abend ist heute, das Abendfenster nicht buchen. Test + Negativprobe.
+- [ ] G3 Entscheidung Maintainer: Vorab-Push leise behalten oder nur am Abend selbst pushen.
+
+### T-0105 Noten dort holen, wo sie zaehlen (Grundreview G2, 14.12.2026)
+Noten je Monat Aug 10, Sep 14, Okt 14, Nov 1, Dez 0; beide Alarmabende und die
+sieben hoechsten Vorhersagen ohne gueltige Note.
+- [ ] Maintainer: pruefen, ob die Abenderinnerung am Telefon noch ankommt.
+- [ ] Entscheidung: an "auffaellig"/"selten"-Abenden immer mit normaler
+      Prioritaet fragen, sonst zwei Stichprobenabende je Woche (`gezogen`).
+
+### T-0106 Ballast abwerfen (Grundreview Abschnitt 3, 14.12.2026)
+- [ ] Analyse-Skripte ohne Betriebsbezug archivieren (~5.100 Zeilen + sonnen/-Helfer + Tests).
+- [ ] Entscheidung Maintainer: WN3 auf Branch parken (T-0072 ruht, Geldfrage entfaellt).
+- [ ] Nachtlauf streichen (haengt an T-0100), Rueckschau-Modus in `seite.py`, `fan_setzen` kuerzen.
+- [ ] Vormittagslauf im Winter aussetzen? (Entscheidung, spart einen vollen Abruf je Tag)
+
 ### T-0099 Tippziele der Abendachse: 44 px gegen elf Spalten (14.12.2026)
 Aus T-0088 (Rest von T-0080, uiux#13). Elf Abende auf 339 px ergeben 31 px
 Spaltenbreite (26 px bei 320 px); 44 px passt geometrisch nicht.
@@ -176,16 +213,6 @@ Aus T-0088 (Nachzaehlung zu T-0087). 09.10.-14.12.: 18z des Vortags erst ab
 hatten 0 Orte aus dem Blockcache. Vorlage: `docs/entscheidungen-2026-12-14.md`
 Nr. 2, Empfehlung B (so lassen; A = Nachtfenster ab 05:20).
 - [ ] Entscheidung Maintainer.
-
-### T-0101 Q fuer "auffaellig" neu messen, Fruehjahr 2027 (14.12.2026)
-Aus T-0088 (Folge von T-0084). Zwischenstand 14.12.2026, gerechnet wie im
-Nachtrag von `docs/entscheidungen-2026-10-09.md` Nr. 1 (Rechnung reproduziert
-die 440 Vorhersagen und 19,3 % bis 09.10. exakt): seit 09.10. erreichen nur
-4,0 % von 1.362 Vorhersagen Q = 19/51; die Klimatologie hat in Oktober bis
-Dezember 21 / 15 / 7 % der Abende im obersten Fuenftel. "auffaellig"
-erscheint im Winter also deutlich seltener als die Jahreszeit hergibt.
-- [ ] Fruehjahr 2027: ueber ein volles Halbjahr messen, Q je Saison oder
-      ganzjaehrig neu setzen (Entscheidung Maintainer).
 
 ### T-0089 Namens-Leak im public Repo: Rest und Historie (04.11.2026)
 Aktueller Stand bereinigt (Klarname -> "Maintainer", Home-Pfad -> `~`), Guard
@@ -215,6 +242,22 @@ Rangdiagramm des Scores; Korrelation Ensemble-Median gegen Kurzfrist-Score
 je Vorlaufstufe. BSS erst, wenn genug Archiv da ist (T-0003).
 
 ## Backlog
+
+### T-0107 Kleinbefunde aus dem Grundreview (G6-G9, 14.12.2026)
+- [ ] G6 `bewertungen_holen.py`: Netzfehler fangen, eine Logzeile, Exit 0.
+- [ ] G7 `stufen.stufe_eintrag`: im Rueckfall zuerst `ist_selten(p)` pruefen.
+- [ ] G8 README-Stand, `_hinweis_lauf_morgens` in `konfig.json` nachziehen.
+- [ ] G9 toten Vortagszweig in `erinnerung.py:167-170` entfernen oder begruenden.
+
+### T-0101 Q fuer "auffaellig" neu messen, Fruehjahr 2027 (14.12.2026)
+Aus T-0088 (Folge von T-0084). Zwischenstand 14.12.2026, gerechnet wie im
+Nachtrag von `docs/entscheidungen-2026-10-09.md` Nr. 1 (Rechnung reproduziert
+die 440 Vorhersagen und 19,3 % bis 09.10. exakt): seit 09.10. erreichen nur
+4,0 % von 1.362 Vorhersagen Q = 19/51; die Klimatologie hat in Oktober bis
+Dezember 21 / 15 / 7 % der Abende im obersten Fuenftel. "auffaellig"
+erscheint im Winter also deutlich seltener als die Jahreszeit hergibt.
+- [ ] Fruehjahr 2027: ueber ein volles Halbjahr messen, Q je Saison oder
+      ganzjaehrig neu setzen (Entscheidung Maintainer).
 
 ### T-0097 Gate-Befunde zum Branch versand-2026-12 (08.12.2026)
 Gate (zweites Modell) mit Proben unter dem Scratchpad; alle BELEGT.
