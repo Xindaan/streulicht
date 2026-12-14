@@ -9,7 +9,7 @@ E2 Alarm · E3 Oberflaeche.
 
 ## Doing
 
-### T-0072 WeatherNext 3 anbinden - ENTSCHIEDEN 08.09.2026
+### T-0072 WeatherNext 3 anbinden - ENTSCHIEDEN 08.09.2026 - RUHT seit 14.12.2026 (WN3 wird geparkt, T-0106)
 Zuschnitt (a): die Faecherextraktion laeuft in us-east1, der Mac liest nur
 eine kleine JSON-Datei. `ecmwf_ifs025` bleibt Rueckfall - er ist genau ein
 Konfigwert entfernt. Messwerte, Kostenrechnung und die verworfenen Wege
@@ -167,9 +167,8 @@ stehen im Backlog-Block T-0072.
 `skripte/bisher.py:325-333` ist Platzhaltertext. Bilanzseite soll aus Archiv
 und Noten rechnen: Alarme gegen Monatsklimatologie, Notenverteilung je Stufe,
 Rangkorrelation mit Vertrauensband, Zahl der gueltigen Noten.
-- [ ] Entscheidung Maintainer: Treffer-Definition (Vorschlag Note >= 4,
-      "nicht gesehen" zaehlt nicht) und Erfolgskriterium neu fassen
-      (`docs/grundreview_2026-12-14.md` Abschnitt 5).
+- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): Treffer = Note >= 4, "nicht gesehen" (Note 0) zaehlt nicht;
+      Erfolgskriterium neu (steht in STATE.md "Ziel").
 - [ ] Umsetzen mit Test und Negativprobe.
 
 ### T-0103 Alarmabende nicht wegraeumen (Grundreview G4, 14.12.2026)
@@ -185,34 +184,40 @@ Fenster aber schon - kein Lauf holt ihn am selben Abend nach. G3: ein Push
 bei Vorlauf >= 1 sperrt den Abend fuer jeden spaeteren Push.
 - [ ] G5 ohne Entscheidung: Sendeversuche wiederholen; bleibt er erfolglos
       und der Abend ist heute, das Abendfenster nicht buchen. Test + Negativprobe.
-- [ ] G3 Entscheidung Maintainer: Vorab-Push leise behalten oder nur am Abend selbst pushen.
+- [x] G3 ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): Vorab-Push bei Vorlauf >= 1 leise ("Tendenz"),
+      der Lauf am Abend selbst pusht eigenstaendig.
+- [ ] G3 umsetzen mit Test und Negativprobe.
 
 ### T-0105 Noten dort holen, wo sie zaehlen (Grundreview G2, 14.12.2026)
 Noten je Monat Aug 10, Sep 14, Okt 14, Nov 1, Dez 0; beide Alarmabende und die
 sieben hoechsten Vorhersagen ohne gueltige Note.
-- [ ] Maintainer: pruefen, ob die Abenderinnerung am Telefon noch ankommt.
-- [ ] Entscheidung: an "auffaellig"/"selten"-Abenden immer mit normaler
+- [x] Abenderinnerung kommt am Telefon an (Maintainer 14.12.2026).
+- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): an "auffaellig"/"selten"-Abenden immer mit normaler
       Prioritaet fragen, sonst zwei Stichprobenabende je Woche (`gezogen`).
+- [ ] Umsetzen mit Test und Negativprobe.
 
 ### T-0106 Ballast abwerfen (Grundreview Abschnitt 3, 14.12.2026)
 - [ ] Analyse-Skripte ohne Betriebsbezug archivieren (~5.100 Zeilen + sonnen/-Helfer + Tests).
-- [ ] Entscheidung Maintainer: WN3 auf Branch parken (T-0072 ruht, Geldfrage entfaellt).
+- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): WN3 auf Branch parken (T-0072 ruht, Geldfrage entfaellt).
+- [ ] WN3 parken umsetzen.
 - [ ] Nachtlauf streichen (haengt an T-0100), Rueckschau-Modus in `seite.py`, `fan_setzen` kuerzen.
-- [ ] Vormittagslauf im Winter aussetzen? (Entscheidung, spart einen vollen Abruf je Tag)
+- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): Vormittagslauf im Winter aussetzen.
+- [ ] Umsetzen (Monate aus den Daten: wann rechnet der Vormittagslauf auf dem Vortags-18z).
 
 ### T-0099 Tippziele der Abendachse: 44 px gegen elf Spalten (14.12.2026)
 Aus T-0088 (Rest von T-0080, uiux#13). Elf Abende auf 339 px ergeben 31 px
 Spaltenbreite (26 px bei 320 px); 44 px passt geometrisch nicht.
 Vorlage: `docs/entscheidungen-2026-12-14.md` Nr. 1, Empfehlung A (Ausnahme
 >= 24 px nach WCAG 2.5.8 in `docs/ui-referenz.md` plus Breitentest).
-- [ ] Entscheidung Maintainer, dann umsetzen.
+- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): A (Ausnahme >= 24 px plus Breitentest).
+- [ ] Umsetzen.
 
 ### T-0100 Nachtlauf teilt nie den Cache mit dem Vormittagslauf (14.12.2026)
 Aus T-0088 (Nachzaehlung zu T-0087). 09.10.-14.12.: 18z des Vortags erst ab
 04:20 Ortszeit (62 von 62 Tagen), die zwei Nachtlaeufe (11.10., 25.11.)
 hatten 0 Orte aus dem Blockcache. Vorlage: `docs/entscheidungen-2026-12-14.md`
 Nr. 2, Empfehlung B (so lassen; A = Nachtfenster ab 05:20).
-- [ ] Entscheidung Maintainer.
+- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): B (so lassen). Fuer den Nachtlauf gilt T-0106.
 
 ### T-0089 Namens-Leak im public Repo: Rest und Historie (04.11.2026)
 Aktueller Stand bereinigt (Klarname -> "Maintainer", Home-Pfad -> `~`), Guard

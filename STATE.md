@@ -9,11 +9,10 @@ aussergewoehnlichen Sonnenuntergang in Berlin melden (belastbar ab etwa ein
 bis drei Tagen, weiter voraus nur Tendenz; T-0085) — und den Abend danach
 zeigen.
 
-Erfolgskriterium (Vorschlag, vom Maintainer unbestaetigt): Nach 6-8 Wochen
-Livebetrieb zeigt die Bilanzseite Trefferquote und Alarmrate gegen die Noten
-des Maintainers; die Alarmrate liegt in der Naehe der geeichten 18,5
-Ausloesungen/Jahr (T-0020, T-0035), und kein Tag bleibt ohne Lauf, ohne dass
-der Waechter es meldet.
+Erfolgskriterium (Maintainer 14.12.2026, nach Vorschlag im Grundreview): Bis
+30.06.2027 liegen mindestens 100 gesehene, bewertete Abende vor, darunter alle
+Alarmabende; die Bilanzseite zeigt Trefferquote (Treffer = Note >= 4) und
+Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
 
 ## Status
 
@@ -34,19 +33,14 @@ der Waechter es meldet.
 - Kontingent: zwei volle Laeufe liegen knapp unter dem Tageslimit 10.000;
   Gardena teilt die IP. Jeder Zusatzabruf muss in diese Bilanz.
 - Scheitert der Push im Abendlauf, holt ihn kein Lauf am selben Abend nach (G5, T-0104).
-- Das Erfolgskriterium ist mit heutiger Datenlage nicht pruefbar (keine
-  Treffer-Definition, ~3 Alarme in 8 Wochen, Winter fast ohne Ereignisse).
+- Noten versiegt (Nov 1, Dez 0), obwohl die Erinnerung ankommt: ohne Noten
+  ist das Erfolgskriterium nicht erreichbar (T-0105).
 - s* ist modellspezifisch: Umschalten auf WN3 nur mit `schwelle_score` 0,7144
   UND `schwelle_score_modell` "weathernext3" (Riegel in `alarm.py`).
 
 ## Bei Dir
 
-- T-0102: Was ist ein Treffer (Vorschlag Note >= 4) - und Erfolgskriterium
-  neu fassen (Vorschlag im Grundreview Abschnitt 5).
-- T-0105: Kommt die Abenderinnerung am Telefon noch an? Noten an
-  auffaelligen Abenden mit normaler Prioritaet erfragen?
-- T-0106: WN3 parken (dann entfaellt die Cloud-/Geldfrage aus T-0072)?
-- T-0104 (G3), T-0099, T-0100: je Vorlage in `docs/entscheidungen-2026-12-14.md` bzw. im Task.
+- Noten abgeben, vor allem an Abenden mit "auffaellig"/"selten" (Erfolgskriterium).
 - Offen wie bisher: `gardena-wetter` in Historie/TASK/Review-Doku (T-0089);
   Repo-Secret `NTFY_WAECHTER` (T-0075); Topic `ntfy_erinnerung` (T-0077,
   Erinnerung laeuft ueber das oeffentliche Topic); `sicherung_ordner` (T-0081).
