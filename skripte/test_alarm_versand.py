@@ -370,6 +370,86 @@ finally:
 pruefe(len(reihe4) == 1 and bool(z4["berlin"].get("erinnerungen")),
        "Ort 1 gesendet UND gebucht, obwohl der Lauf danach starb")
 
+
+print("\n10. T-0104 (G5): Leerlauf-Tick holt den gescheiterten Push fuer HEUTE nach")
+# Der Fall: Abendlauf rechnet p ueber der Schwelle, ntfy scheitert, das
+# Fenster ist gebucht (T-0055) - bisher kam an diesem Abend nichts mehr.
+# Durch main() mit --geplant, damit belegt ist, dass der Tick den Schritt
+# wirklich ruft (nicht nur, dass nachsenden() rechnet).
+import datetime as _dt  # noqa: E402
+
+HEUTE10 = "2026-06-20"                  # Sonnenuntergang Berlin ~19:33 UTC
+
+
+def tick(uhr_utc, sende_wirft=False, alarme=None, p=0.6):
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, "daten"))
+    zp = os.path.join(d, "daten", "zustand.json")
+    kfg = json.load(open(os.path.join(BASIS, "konfig.json")))
+    kfg["orte"] = kfg["orte"][:1]
+    kfg["orte"][0]["ntfy_alarm"] = "topic-test"
+    kfg["seiten_basis"] = "https://example.invalid"
+    kp = os.path.join(d, "konfig.json")
+    json.dump(kfg, open(kp, "w"))
+    abend = {"p": p, "median": 0.8, "stunde_utc": 19.55, "azimut": 305.0,
+             "dt_h": 0.5, "schirm": "mid", "A": 0.9, "sicht": 0.9,
+             "weg": 0.5, "n_member": 51, "n_member_gesamt": 51}
+    json.dump({"berlin": {"abende": {HEUTE10: abend},
+                          "alarme": dict(alarme or {}),
+                          "laeufe": {HEUTE10: {"abends": "x"}}}},
+              open(zp, "w"))
+    gesendet = []
+
+    def sende(topic, titel, text, prio="default", klick=None):
+        gesendet.append((topic, prio, klick))
+        if sende_wirft:
+            raise urllib.error.URLError("ntfy nicht erreichbar (Test)")
+        return 200
+    alt = (alarm.BASIS, alarm.sende, alarm.warte_auf_netz, alarm.im_laufenster,
+           alarm.modelllauf, alarm.melde)
+    alarm.BASIS = d
+    alarm.sende = sende
+    alarm.warte_auf_netz = lambda *a, **k: None
+    alarm.im_laufenster = lambda *a, **k: (None, "ausserhalb (Test)")
+    alarm.modelllauf = lambda m: "2026-06-20T00:00+00:00"
+    alarm.melde = lambda *a: None
+    sicher, sys.argv = sys.argv, ["alarm.py", "--konfig", kp, "--geplant",
+                                  "--jetzt", "%sT%s" % (HEUTE10, uhr_utc)]
+    ende = None
+    try:
+        alarm.main()
+    except SystemExit as ex:
+        ende = ex
+    finally:
+        sys.argv = sicher
+        (alarm.BASIS, alarm.sende, alarm.warte_auf_netz, alarm.im_laufenster,
+         alarm.modelllauf, alarm.melde) = alt
+    z = json.load(open(zp))
+    shutil.rmtree(d, ignore_errors=True)
+    return z["berlin"].get("alarme", {}), gesendet, ende
+
+
+al, ges, ende = tick("10:20")
+pruefe(len(ges) == 1 and HEUTE10 in al,
+       "12:20 Ortszeit, unbedient, p ueber der Schwelle: nachgesendet und "
+       "gebucht (%d gesendet)" % len(ges))
+pruefe(bool(ges) and ges[0][1] == "high" and (ges[0][2] or "").endswith(
+       "#" + HEUTE10), "... als Alarm (high) mit Klickziel auf den Abend")
+pruefe(ende is None, "... ohne Exitgrund (%s)" % ende)
+al, ges, _e = tick("11:20", alarme={HEUTE10: {"p": 0.6}})
+pruefe(not ges, "schon gebucht: kein zweiter Push (Idempotenz)")
+al, ges, _e = tick("03:20")
+pruefe(not ges, "05:20 Ortszeit: nachts wird nicht nachgesendet")
+al, ges, _e = tick("19:40")
+pruefe(not ges, "nach Sonnenuntergang: nichts mehr")
+al, ges, _e = tick("10:20", p=0.1)
+pruefe(not ges, "unter der Schwelle: nichts")
+al, ges, ende = tick("10:20", sende_wirft=True)
+pruefe(len(ges) == 1 and not al,
+       "Nachsenden scheitert: versucht, NICHT gebucht")
+pruefe(isinstance(ende, SystemExit) and "Push nicht gesendet" in str(ende.code),
+       "... und der Tick endet mit Exitgrund (%s)" % ende)
+
 print()
 if fehler:
     print("FEHLGESCHLAGEN: %d" % len(fehler))

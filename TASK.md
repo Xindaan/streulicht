@@ -187,8 +187,13 @@ wenn sie einen Eintrag in `alarme` haben; die Bilanz zeigt fuer 26.09. und
 G5: scheitert der Push im Abendlauf, wird der Alarm nicht gebucht, das
 Fenster aber schon - kein Lauf holt ihn am selben Abend nach. G3: ein Push
 bei Vorlauf >= 1 sperrt den Abend fuer jeden spaeteren Push.
-- [ ] G5 ohne Entscheidung: Sendeversuche wiederholen; bleibt er erfolglos
-      und der Abend ist heute, das Abendfenster nicht buchen. Test + Negativprobe.
+- [x] G5 (14.12.2026): `alarm.nachsenden()` - jeder Leerlauf-Tick ab 07:00
+      Ortszeit sendet einen unbedienten Alarm fuer HEUTE vor Sonnenuntergang
+      nach, ohne Abruf, ueber `sende_einmal`. Das Fenster bleibt gebucht
+      (T-0055). Kein Sofort-Retry im Prozess: ein Timeout kann zugestellt
+      haben. Test `test_alarm_versand.py` Abschnitt 10; Negativproben: Aufruf,
+      Nacht- und Sonnenuntergangs-Riegel schlagen an; die Vorpruefung auf
+      `alarme` bleibt gruen, weil `sende_einmal` unter Sperre dasselbe prueft.
 - [x] G3 ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): Vorab-Push bei Vorlauf >= 1 leise ("Tendenz"),
       der Lauf am Abend selbst pusht eigenstaendig.
 - [ ] G3 umsetzen mit Test und Negativprobe.

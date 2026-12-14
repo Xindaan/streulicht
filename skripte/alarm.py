@@ -1123,6 +1123,69 @@ def push_ziel(basis_url, tag):
     return "%s/index.html#%s" % (basis_url, tag) if basis_url else None
 
 
+# T-0104 (Grundreview G5): ab dieser Ortsstunde holt ein Leerlauf-Tick einen
+# gescheiterten Push fuer den heutigen Abend nach.  Nachts nicht: "high"
+# klingelt (vgl. T-0087).
+NACHSENDEN_AB_STUNDE = 7
+
+
+def nachsenden(zpfad, zustand, kfg, jetzt, trocken=False):
+    """Gescheiterten Push fuer HEUTE nachholen - ohne Abruf (T-0104, G5).
+
+    Scheitert der Push im Lauf, wird der Alarm nicht gebucht, das Fenster
+    aber schon (T-0055: sonst rechnet der naechste Tick alles neu).  Fuer
+    einen Abend in der Zukunft holt ihn der naechste Fensterlauf nach; fuer
+    den Abend selbst gibt es keinen mehr.  Darum prueft jeder Leerlauf-Tick
+    den gespeicherten Stand: steht der heutige Abend ueber der Schwelle, ist
+    unbedient und liegt noch vor Sonnenuntergang, geht der Push jetzt raus -
+    mit der Zahl des letzten Laufs, unter derselben Sperre wie im Lauf.
+    Rueckgabe: Liste der Abende, deren Push wieder scheiterte.
+    """
+    fehler = []
+    basis_url = (kfg.get("seiten_basis") or "").rstrip("/")
+    for ort in kfg["orte"]:
+        name = ort["name"]
+        zone = ort.get("zeitzone", "UTC")
+        try:
+            lokal = jetzt.astimezone(ZoneInfo(zone))
+        except Exception:                                        # noqa: BLE001
+            lokal = jetzt
+        if lokal.hour < NACHSENDEN_AB_STUNDE:
+            continue
+        tag = str(lokal.date())
+        eintrag = zustand.get(name) or {}
+        e = (eintrag.get("abende") or {}).get(tag)
+        if not e or e.get("p") is None or e.get("stunde_utc") is None:
+            continue
+        if tag in (eintrag.get("alarme") or {}):
+            continue
+        if not stufen.ist_selten(e["p"], kfg["schwelle_wahrscheinlichkeit"]):
+            continue
+        lz = lokalzeit(tag, e["stunde_utc"], zone)
+        if jetzt >= lz:
+            continue                       # Sonne ist unter: zu spaet
+        text = push_text(WOCHENTAG[lz.weekday()], lz.strftime("%d.%m."),
+                         lz.strftime("%H:%M"), e["p"], e)
+        if trocken:
+            print("     [trocken] wuerde nachsenden: %s" % text)
+            continue
+        titel = "Streulicht %s" % ort["anzeige"]
+        try:
+            wie = sende_einmal(
+                zpfad, name, tag,
+                lambda: sende(ort["ntfy_alarm"], titel, text, "high",
+                              push_ziel(basis_url, tag)),
+                e["p"])
+        except Exception as ex:                                  # noqa: BLE001
+            melde("   %s %s: Nachsenden FEHLGESCHLAGEN (%s: %s)"
+                  % (name, tag, type(ex).__name__, ex))
+            fehler.append("%s %s" % (name, tag))
+        else:
+            melde("   %s %s: Push nachgesendet" % (name, tag) if wie == "gesendet"
+                  else "   %s %s: schon gesendet (paralleler Lauf)" % (name, tag))
+    return fehler
+
+
 def lokalzeit(tag, stunde_utc, zone):
     dt = datetime(int(tag[:4]), int(tag[5:7]), int(tag[8:]), tzinfo=timezone.utc) \
         + timedelta(hours=stunde_utc)
@@ -1449,6 +1512,10 @@ def _main():
             # haengt.
             melde("   Modelllauf jetzt: %s"
                   % (modelllauf(kfg["modell"]) or "unbekannt"))
+            offen = nachsenden(zpfad, zustand, kfg, jetzt, a.trocken)
+            if offen:
+                raise SystemExit("Push nicht gesendet: %s - naechster Tick "
+                                 "versucht es erneut" % ", ".join(offen))
             return
 
     # T-0058: Die Rechnung dauert Minuten - der Zustand wird deshalb NICHT
