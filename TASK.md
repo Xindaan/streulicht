@@ -9,14 +9,6 @@ E2 Alarm · E3 Oberflaeche.
 
 ## Doing
 
-### T-0088 Restpunkte aus dem Review-Block ohne eigene Task-ID (21.10.2026)
-In Arbeit: Session gifted-noether-02b2b0 (14.12.2026).
-Beim STATE-Snapshot gesammelt; bisher standen sie nur in STATE-Stand-Zeilen.
-- [ ] 44-px-Tippziele der Abendachse (Rest von T-0080)
-- [ ] bewertung#4: fehlende Umbuchung 18.08. -> 17.08. (T-0077)
-- [ ] Q fuer "auffaellig" neu messen, Winter/Fruehjahr 2026/27 (T-0084)
-- [ ] Cache-Teilung des Nachtlaufs im `alarm.log` nachzaehlen, ab ca. 23.10. (T-0087)
-
 ### T-0072 WeatherNext 3 anbinden - ENTSCHIEDEN 08.09.2026
 Zuschnitt (a): die Faecherextraktion laeuft in us-east1, der Mac liest nur
 eine kleine JSON-Datei. `ecmwf_ifs025` bleibt Rueckfall - er ist genau ein
@@ -170,6 +162,30 @@ stehen im Backlog-Block T-0072.
         "8 von 11" (einseitig p = 0,11) tragen "systematisch hoeher" nicht.
 
 ## Next
+
+### T-0099 Tippziele der Abendachse: 44 px gegen elf Spalten (14.12.2026)
+Aus T-0088 (Rest von T-0080, uiux#13). Elf Abende auf 339 px ergeben 31 px
+Spaltenbreite (26 px bei 320 px); 44 px passt geometrisch nicht.
+Vorlage: `docs/entscheidungen-2026-12-14.md` Nr. 1, Empfehlung A (Ausnahme
+>= 24 px nach WCAG 2.5.8 in `docs/ui-referenz.md` plus Breitentest).
+- [ ] Entscheidung Maintainer, dann umsetzen.
+
+### T-0100 Nachtlauf teilt nie den Cache mit dem Vormittagslauf (14.12.2026)
+Aus T-0088 (Nachzaehlung zu T-0087). 09.10.-14.12.: 18z des Vortags erst ab
+04:20 Ortszeit (62 von 62 Tagen), die zwei Nachtlaeufe (11.10., 25.11.)
+hatten 0 Orte aus dem Blockcache. Vorlage: `docs/entscheidungen-2026-12-14.md`
+Nr. 2, Empfehlung B (so lassen; A = Nachtfenster ab 05:20).
+- [ ] Entscheidung Maintainer.
+
+### T-0101 Q fuer "auffaellig" neu messen, Fruehjahr 2027 (14.12.2026)
+Aus T-0088 (Folge von T-0084). Zwischenstand 14.12.2026, gerechnet wie im
+Nachtrag von `docs/entscheidungen-2026-10-09.md` Nr. 1 (Rechnung reproduziert
+die 440 Vorhersagen und 19,3 % bis 09.10. exakt): seit 09.10. erreichen nur
+4,0 % von 1.362 Vorhersagen Q = 19/51; die Klimatologie hat in Oktober bis
+Dezember 21 / 15 / 7 % der Abende im obersten Fuenftel. "auffaellig"
+erscheint im Winter also deutlich seltener als die Jahreszeit hergibt.
+- [ ] Fruehjahr 2027: ueber ein volles Halbjahr messen, Q je Saison oder
+      ganzjaehrig neu setzen (Entscheidung Maintainer).
 
 ### T-0089 Namens-Leak im public Repo: Rest und Historie (04.11.2026)
 Aktueller Stand bereinigt (Klarname -> "Maintainer", Home-Pfad -> `~`), Guard
@@ -735,6 +751,14 @@ Tatsachen. Offen:
 ## Done
 
 Aeltere Done-Eintraege (vor 2026-10-01): `docs/task_done_bis_2026-Q3.md`.
+
+### T-0088 Restpunkte aus dem Review-Block (21.10.2026) -- **ERLEDIGT 14.12.2026**
+- bewertung#4: Note 1 vom 18.08. (erfasst 04:26 Ortszeit, gemeint der 17.08.)
+  im Live-Zustand unter Sperre (`zustandsdatei.aktualisiere`) auf den 17.08.
+  umgebucht, am 18.08. `bewertung_korrektur` vermerkt. Geprueft: nur die
+  Bewertungsfelder beider Abende geaendert, Bilanz fuehrt 17.08. mit Note 1.
+- Tippziele -> T-0099, Cache-Teilung Nachtlauf -> T-0100 (je Vorlage),
+  Q-Neumessung -> T-0101 (mit Zwischenstand).
 
 ### T-0098 Home-Pfad aus den plist-Vorlagen (09.12.2026) -- **ERLEDIGT 09.12.2026**
 
