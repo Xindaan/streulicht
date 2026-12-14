@@ -25,17 +25,15 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
 - Grundreview 14.12. (`docs/grundreview_2026-12-14.md`): Betrieb stabil, aber
   die Bilanz misst nichts, Noten versiegt (Nov 1, Dez 0), beide Alarmabende
   unbewertet; zwei Fehler (G4 Bilanz, G5 Push am Abend) -> T-0102 bis T-0107.
-- Branch `claude/gifted-noether-02b2b0` (nicht gemergt): T-0088, Grundreview,
-  Entscheidungen, T-0103 (Alarmabende bleiben), T-0104 G5 (Nachsenden), T-0099.
+- 14.12. in main gemergt (nicht gepusht): T-0088, Grundreview, Entscheidungen,
+  T-0103 (Alarmabende bleiben), T-0104 G5 (Nachsenden), T-0099. Die Agenten
+  laufen ab jetzt damit.
 - Repo ist PUBLIC, pre-push-Guard aktiv (`tools/install_push_guard.sh`).
 
 ## Live-Risiken / Stolpersteine
 
 - Kontingent: zwei volle Laeufe liegen knapp unter dem Tageslimit 10.000;
   Gardena teilt die IP. Jeder Zusatzabruf muss in diese Bilanz.
-- Bis zum Merge laeuft der Betrieb auf `main`: kein Nachsenden (G5), und
-  `raeume()` loescht die am 14.12. nachgetragenen Alarmabende 26.09./30.09.
-  beim naechsten Lauf wieder (nach dem Merge erneut nachtragen, T-0103).
 - Noten versiegt (Nov 1, Dez 0), obwohl die Erinnerung ankommt: ohne Noten
   ist das Erfolgskriterium nicht erreichbar (T-0105).
 - WN3 wird geparkt (T-0106); bis dahin bleibt der Riegel in `alarm.py`
@@ -50,9 +48,9 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
 
 ## Next actions
 
-1. Nach dem Merge: T-0103 Nachtrag 26.09./30.09. erneut laufen lassen.
-2. T-0102: Bilanz rechnen (Treffer = Note >= 4, Kriterium steht oben).
-3. T-0105: Noten an auffaelligen/seltenen Abenden mit normaler Prioritaet erfragen.
+1. T-0102: Bilanz rechnen (Treffer = Note >= 4, Kriterium steht oben).
+2. T-0105: Noten an auffaelligen/seltenen Abenden mit normaler Prioritaet erfragen.
+3. T-0104 G3: Vorab-Push leise, der Abendlauf pusht eigenstaendig.
 
 ## Termine
 
