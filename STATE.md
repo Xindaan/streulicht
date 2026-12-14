@@ -21,22 +21,25 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
   `.github/workflows/waechter.yml` (alle 6 h). Modell `ecmwf_ifs025`.
   09.10.-13.12.: 64 von 66 Tagen mit Lauf, seit ~02.12. keine Kontingentabbrueche.
 - Pruefung: `.claude/skills/verify` (ein Befehl, ~30 s, ohne Netz, ohne Push).
-  Teststand 14.12.: 971 Python-Pruefungen in 33 Dateien + 64 JS gruen.
+  Teststand 14.12.: 983 Python-Pruefungen in 33 Dateien + 64 JS gruen.
 - Grundreview 14.12. (`docs/grundreview_2026-12-14.md`): Betrieb stabil, aber
   die Bilanz misst nichts, Noten versiegt (Nov 1, Dez 0), beide Alarmabende
   unbewertet; zwei Fehler (G4 Bilanz, G5 Push am Abend) -> T-0102 bis T-0107.
-- Branch `claude/gifted-noether-02b2b0`: T-0088 und Grundreview, nicht gemergt.
+- Branch `claude/gifted-noether-02b2b0` (nicht gemergt): T-0088, Grundreview,
+  Entscheidungen, T-0103 (Alarmabende bleiben), T-0104 G5 (Nachsenden), T-0099.
 - Repo ist PUBLIC, pre-push-Guard aktiv (`tools/install_push_guard.sh`).
 
 ## Live-Risiken / Stolpersteine
 
 - Kontingent: zwei volle Laeufe liegen knapp unter dem Tageslimit 10.000;
   Gardena teilt die IP. Jeder Zusatzabruf muss in diese Bilanz.
-- Scheitert der Push im Abendlauf, holt ihn kein Lauf am selben Abend nach (G5, T-0104).
+- Bis zum Merge laeuft der Betrieb auf `main`: kein Nachsenden (G5), und
+  `raeume()` loescht die am 14.12. nachgetragenen Alarmabende 26.09./30.09.
+  beim naechsten Lauf wieder (nach dem Merge erneut nachtragen, T-0103).
 - Noten versiegt (Nov 1, Dez 0), obwohl die Erinnerung ankommt: ohne Noten
   ist das Erfolgskriterium nicht erreichbar (T-0105).
-- s* ist modellspezifisch: Umschalten auf WN3 nur mit `schwelle_score` 0,7144
-  UND `schwelle_score_modell` "weathernext3" (Riegel in `alarm.py`).
+- WN3 wird geparkt (T-0106); bis dahin bleibt der Riegel in `alarm.py`
+  (`schwelle_score_modell`) die Sperre gegen ein versehentliches Umschalten.
 
 ## Bei Dir
 
@@ -47,21 +50,21 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
 
 ## Next actions
 
-1. T-0103: `raeume()` behaelt Alarmabende, 26.09./30.09. aus dem Archiv nachtragen.
-2. T-0104 Teil G5: Push am Abend wiederholen, Abendfenster bei Fehlschlag nicht buchen.
-3. T-0102: Bilanz rechnen (nach Treffer-Definition).
+1. Nach dem Merge: T-0103 Nachtrag 26.09./30.09. erneut laufen lassen.
+2. T-0102: Bilanz rechnen (Treffer = Note >= 4, Kriterium steht oben).
+3. T-0105: Noten an auffaelligen/seltenen Abenden mit normaler Prioritaet erfragen.
 
 ## Termine
 
-- Fruehjahr 2027: Q fuer "auffaellig" (T-0101), s*/p* aus dem Livearchiv
-  (T-0020), s*_WN3 (T-0072) mit laengerer Referenz.
+- Fruehjahr 2027: Q fuer "auffaellig" (T-0101), s*/p* aus dem Livearchiv (T-0020).
+- 30.06.2027: Erfolgskriterium (100 gesehene, bewertete Abende).
 - Winter/Fruehjahr 2026/27: Vorlauf-Aussage (T-0085) neu messen.
 
 ## Letzte Done
 
-- 14.12.2026 Grundreview: `docs/grundreview_2026-12-14.md`, Tasks T-0102 bis T-0107.
-- 14.12.2026 T-0088: Note 18.08. -> 17.08. umgebucht; Vorlagen T-0099, T-0100; T-0101.
-- 08.12.2026 T-0072 (Teil): s*_WN3 vorlaeufig, WN3-Weg in `alarm.py` mit Riegel.
-- 08.12.2026 T-0091 (Auslieferung): kein Push ohne Pflichtseite, Fingerabdruck mit Namen.
-- 08.12.2026 T-0090: Alarm sofort unter Sperre gebucht, `versand.py`.
+- 14.12.2026 T-0104 G5: Leerlauf-Tick sendet gescheiterten Push fuer heute nach.
+- 14.12.2026 T-0103: `raeume()` behaelt Alarmabende; 26.09./30.09. nachgetragen.
+- 14.12.2026 T-0099: Ausnahme Tippziele (>= 24 px) mit Breitentest.
+- 14.12.2026 Grundreview + Entscheidungen: T-0102 bis T-0107, Erfolgskriterium neu.
+- 14.12.2026 T-0088: Note 18.08. -> 17.08. umgebucht; Vorlagen T-0099, T-0100.
 <!-- snapshot-ende -->
