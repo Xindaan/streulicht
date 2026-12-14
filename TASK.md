@@ -9,6 +9,14 @@ E2 Alarm · E3 Oberflaeche.
 
 ## Doing
 
+### T-0088 Restpunkte aus dem Review-Block ohne eigene Task-ID (21.10.2026)
+In Arbeit: Session gifted-noether-02b2b0 (14.12.2026).
+Beim STATE-Snapshot gesammelt; bisher standen sie nur in STATE-Stand-Zeilen.
+- [ ] 44-px-Tippziele der Abendachse (Rest von T-0080)
+- [ ] bewertung#4: fehlende Umbuchung 18.08. -> 17.08. (T-0077)
+- [ ] Q fuer "auffaellig" neu messen, Winter/Fruehjahr 2026/27 (T-0084)
+- [ ] Cache-Teilung des Nachtlaufs im `alarm.log` nachzaehlen, ab ca. 23.10. (T-0087)
+
 ### T-0072 WeatherNext 3 anbinden - ENTSCHIEDEN 08.09.2026
 Zuschnitt (a): die Faecherextraktion laeuft in us-east1, der Mac liest nur
 eine kleine JSON-Datei. `ecmwf_ifs025` bleibt Rueckfall - er ist genau ein
@@ -181,13 +189,6 @@ Offen, je eine Entscheidung des Maintainers:
       launchd-Labels mit Privatdomain - Umstellen hiesse Agenten neu laden
       (bootout/bootstrap). Der Guard duldet Home-Pfade nur dort und blockt
       den Klarnamen jetzt auch in Bezeichnern (`_name`).
-
-### T-0088 Restpunkte aus dem Review-Block ohne eigene Task-ID (21.10.2026)
-Beim STATE-Snapshot gesammelt; bisher standen sie nur in STATE-Stand-Zeilen.
-- [ ] 44-px-Tippziele der Abendachse (Rest von T-0080)
-- [ ] bewertung#4: fehlende Umbuchung 18.08. -> 17.08. (T-0077)
-- [ ] Q fuer "auffaellig" neu messen, Winter/Fruehjahr 2026/27 (T-0084)
-- [ ] Cache-Teilung des Nachtlaufs im `alarm.log` nachzaehlen, ab ca. 23.10. (T-0087)
 
 ### T-0007 Gelaende in den Fensterterm
 DEM-Freigaengigkeit des Strahls. Ab freier Ortswahl zwingend, nicht optional
