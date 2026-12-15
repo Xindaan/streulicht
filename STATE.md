@@ -25,7 +25,7 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
 - Grundreview 14.12. (`docs/grundreview_2026-12-14.md`): Betrieb stabil, aber
   die Bilanz misst nichts, Noten versiegt (Nov 1, Dez 0), beide Alarmabende
   unbewertet; zwei Fehler (G4 Bilanz, G5 Push am Abend) -> T-0102 bis T-0107.
-- 14.12. in main gemergt (nicht gepusht): T-0088, Grundreview, Entscheidungen,
+- 14.12. in main gemergt, 15.12. gepusht: T-0088, Grundreview, Entscheidungen,
   T-0103 (Alarmabende bleiben), T-0104 G5 (Nachsenden), T-0099. Die Agenten
   laufen ab jetzt damit.
 - Repo ist PUBLIC, pre-push-Guard aktiv (`tools/install_push_guard.sh`).
