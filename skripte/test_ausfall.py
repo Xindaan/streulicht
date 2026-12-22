@@ -15,7 +15,9 @@ gestubbt, formgleich wie Open-Meteo) und misst den ZUSTAND danach:
   c) nur die Richtung None -> kein ZeroDivisionError, sondern sauberer Abbruch;
   d) zwei Orte, einer leer -> der volle wird gebucht, der leere nicht;
   e) der Nachhol-Tick auf demselben Modelllauf fragt wieder das Netz, statt
-     die leeren Bloecke aus dem Cache zu lesen - und bucht dann.
+     die leeren Bloecke aus dem Cache zu lesen - und bucht dann;
+  f) Modell umgestellt, Schwelle nicht (T-0072): Abbruch VOR jedem Abruf,
+     denn s* gilt nur fuer das Modell, aus dessen Klimatologie es stammt.
 
 Alles in einem eigenen Temp-Verzeichnis (alarm.BASIS umgebogen), ohne Netz.
 
@@ -117,11 +119,12 @@ def ohne_richtung(la, lo, v, m, k):
     return None if v.startswith("wind_direction") else gut(la, lo, v, m, k)
 
 
-def neue_basis(orte=None):
+def neue_basis(orte=None, **werte):
     d = tempfile.mkdtemp(prefix="ausfall_")
     os.makedirs(os.path.join(d, "daten"))
     kfg = json.load(open(os.path.join(BASIS, "konfig.json")))
     kfg["vorlauf_tage"] = 2
+    kfg.update(werte)
     if orte:
         kfg["orte"] = orte
     with open(os.path.join(d, "konfig.json"), "w") as f:
@@ -243,6 +246,23 @@ try:
     pruefe(z["muenchen"]["stand"] == ALT_STAND
            and not z["muenchen"].get("laeufe"),
            "Muenchen nicht gebucht (Fenster bleibt offen)")
+
+    print("f) Modell umgestellt, Schwelle nicht: Abbruch vor dem Abruf")
+    b = neue_basis(modell="anderes_modell")
+    basen.append(b)
+    vorher = zustand(b)
+    netz = Netz(gut)
+    ex, log = lauf(b, netz)
+    pruefe(ist_fehlschlag(ex) and "schwelle_score gilt fuer" in str(ex.code),
+           "Exitcode != 0, der Grund nennt die Schwelle")
+    pruefe(not netz.urls and unveraendert(b, vorher),
+           "kein Abruf, Zustand unveraendert (%d Abrufe)" % len(netz.urls))
+    b = neue_basis(modell="anderes_modell",
+                   schwelle_score_modell="anderes_modell")
+    basen.append(b)
+    ex, log = lauf(b, Netz(gut))
+    pruefe(ex is None and zustand(b)["berlin"].get("abende"),
+           "Gegenprobe: mit Schwelle fuer dieses Modell laeuft er (%r)" % (ex,))
 finally:
     for b in basen:
         shutil.rmtree(b, ignore_errors=True)

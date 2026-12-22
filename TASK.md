@@ -9,7 +9,9 @@ E2 Alarm · E3 Oberflaeche.
 
 ## Doing
 
-### T-0072 WeatherNext 3 anbinden - ENTSCHIEDEN 08.09.2026 - RUHT seit 14.12.2026 (WN3 wird geparkt, T-0106)
+### T-0072 WeatherNext 3 anbinden - ENTSCHIEDEN 08.09.2026 - RUHT seit 14.12.2026 (geparkt auf `park/wn3-2026-12`, T-0106)
+**Alle unten genannten `skripte/wn3*.py` und `test_wn3*.py` liegen nur auf dem
+Branch `park/wn3-2026-12`.**
 Zuschnitt (a): die Faecherextraktion laeuft in us-east1, der Mac liest nur
 eine kleine JSON-Datei. `ecmwf_ifs025` bleibt Rueckfall - er ist genau ein
 Konfigwert entfernt. Messwerte, Kostenrechnung und die verworfenen Wege
@@ -230,7 +232,11 @@ sieben hoechsten Vorhersagen ohne gueltige Note.
 ### T-0106 Ballast abwerfen (Grundreview Abschnitt 3, 14.12.2026)
 - [ ] Analyse-Skripte ohne Betriebsbezug archivieren (~5.100 Zeilen + sonnen/-Helfer + Tests).
 - [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): WN3 auf Branch parken (T-0072 ruht, Geldfrage entfaellt).
-- [ ] WN3 parken umsetzen.
+- [x] WN3 geparkt (22.12.2026): Leser, Quantil- und Vergleichsskript, der
+      Zweig in `alarm.py` und drei Testdateien liegen vollstaendig auf dem
+      lokalen Branch `park/wn3-2026-12` (Commit `ff010f5`). Im Betrieb bleibt
+      nur der Riegel `schwelle_passt` (Modell und Schwelle muessen
+      zusammenpassen), jetzt geprueft in `test_ausfall.py` Abschnitt f.
 - [x] Nachtlauf gestrichen (22.12.2026), samt `test_nachtlauf.py` und Schalter
       `nachtlauf`. Der Vormittagslauf springt auch in der Winterpause ein, wenn
       der Abendlauf des Vortags ausfiel; damit bleibt kein Ausfalltag laenger
