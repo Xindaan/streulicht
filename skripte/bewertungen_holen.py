@@ -12,10 +12,12 @@ eigentliche Validierung, und die Bewertungen sind Zusatzsignal mit bekanntem
 Bias.
 """
 import argparse
+import http.client
 import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, time, timedelta, timezone
@@ -212,11 +214,28 @@ def main():
     # T-0058: der ntfy-Abruf steht VOR der Sperre.  Ihn darin zu halten hiesse,
     # den Alarmlauf fuer die Dauer eines Netzabrufs zu blockieren - und der
     # Abruf braucht den Zustand gar nicht.
+    #
+    # T-0107 (Grundreview G6): Netz weg, DNS oder Timeout sind bei einem
+    # stuendlichen Abruf ueber 12 h Vorhalt Alltag (145 Tracebacks seit
+    # Oktober), der naechste Tick holt dieselben Nachrichten.  Also eine
+    # Zeile und Exitcode 0.  Antwortet ntfy mit einem HTTP-Fehler, ist das
+    # kein Netzausfall: ebenfalls eine Zeile, aber Exitcode 1.  In beiden
+    # Faellen kommen die Noten der uebrigen Orte trotzdem an.
     post = []
+    abgelehnt = []
     for ort in kfg["orte"]:
         topic = ort.get("ntfy_bewertung")
-        if topic:
+        if not topic:
+            continue
+        try:
             post.append((ort, hole(topic, a.seit)))
+        except urllib.error.HTTPError as ex:
+            print("   %s: ntfy antwortet mit HTTP %d - keine Noten geholt"
+                  % (ort["name"], ex.code))
+            abgelehnt.append("%s HTTP %d" % (ort["name"], ex.code))
+        except (OSError, http.client.HTTPException) as ex:
+            print("   %s: Netzfehler (%s: %s) - naechster Tick holt nach"
+                  % (ort["name"], type(ex).__name__, ex))
 
     zaehler = {"neu": 0}
 
@@ -315,6 +334,8 @@ def main():
             k = noten.count(n)
             print("   %s %2d  %s" % ("nicht gesehen" if n == 0 else "Note %d" % n,
                                      k, "#" * k))
+    if abgelehnt:
+        raise SystemExit("ntfy-Abruf abgelehnt: %s" % ", ".join(abgelehnt))
 
 
 if __name__ == "__main__":

@@ -875,11 +875,8 @@ Einzeln:
 node   skripte/test_bewertungsseite.js   # Warteschlange und Freilegung
 ```
 
-Stand 21.11.2026: **917 Python-Pruefungen in 31 Dateien + 64 JS, alle gruen**
-(gezaehlt als Ausgabezeilen `ok` je Datei, ohne Netz; `test_phantomnullen.py`
-mit ICON-Cache, `test_seiten.py` und `test_seiten_atomar.py` mit `daten/`
-mitgezaehlt; `test_advektion.py` zaehlt seine `ok`-Zeilen jetzt mit). Vorher, am 04.09.2026:
-310 + 41.
+Alle zusammen faehrt `.claude/skills/verify/verify.py` in einem Sandkasten; die
+aktuelle Zahl der Pruefungen steht in `STATE.md`.
 
 **Kein Test darf von der Uhrzeit abhaengen.** Zwei taten es bis zum
 04.09.2026 und waren deshalb regelmaessig rot, ohne dass am Code etwas
@@ -981,9 +978,8 @@ ohne Fenster, hinter der Kaltfront Fenster mit Restbewoelkung.
 
 ## Stand
 
-Stand 09.10.2026. E1 (Kalibrierung) weitgehend abgeschlossen, E2 (Alarm)
-gebaut und im Betrieb (vier launchd-Agenten, dazu der Waechter auf GitHub),
-E3 (Oberflaeche) gestalterisch fertig &mdash; offen sind dort die
-44-px-Tippziele der Abendachse (T-0080). Das Gesamtreview vom 09.10.2026
-(`docs/review-2026-10-09.md`) wird in T-0074 bis T-0083 abgearbeitet. Was
-fehlt und warum: `STATE.md` und `TASK.md`.
+Stand 22.12.2026. Kalibrierung (E1), Alarm (E2) und Oberflaeche (E3) sind
+gebaut und im Betrieb: vier launchd-Agenten, dazu der Waechter auf GitHub. Offen
+ist, ob die Vorhersage stimmt; dafuer fehlen bewertete Abende, vor allem
+Alarmabende. Den Messstand zeigt die Bilanzseite, die naechsten Schritte stehen
+in `STATE.md` und `TASK.md`.

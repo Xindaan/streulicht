@@ -291,6 +291,9 @@ pruefe("Modelll&auml;ufe" in nach_tag[tage[1]]
 name, klasse, neu = stufen.stufe_eintrag({"p": 0.1}, 0.9, 0.5)
 pruefe(klasse == "auffaellig" and neu is False,
        "stufe_eintrag ohne Anteil: Rang 0,9 -> alte Regel, nicht neu")
+name, klasse, neu = stufen.stufe_eintrag({"p": 0.5}, 0.9, 0.5)
+pruefe(klasse == "selten" and neu is True,
+       "ohne Anteil, aber p auf der Schwelle (gepusht): selten (T-0107)")
 name, klasse, neu = stufen.stufe_eintrag({"p": 0.1, "anteil_auffaellig": 0.0},
                                          0.99, 0.5)
 pruefe(klasse == "unauffaellig" and neu is True,

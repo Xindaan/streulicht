@@ -185,19 +185,13 @@ def main():
         # Der Abend ist der LOKALE Tag - um 22 Uhr Berlin ist es UTC schon
         # derselbe Tag, im Winter aber nicht immer.
         tag = jetzt.astimezone(zone).date()
-        heute_lokal = tag
         d = im_fenster(jetzt, tag, ort["breite"], ort["laenge"])
-        if d is None:
-            # auch den Vortag pruefen: kurz nach Mitternacht lokal
-            tag = tag - timedelta(days=1)
-            d = im_fenster(jetzt, tag, ort["breite"], ort["laenge"])
         nachgeholt = False
         if d is None:
             # T-0067: Fenster des HEUTIGEN lokalen Abends verpasst?  Dann
             # bis zum lokalen Mitternacht nachholen.  Der Vortag wird NICHT
-            # nachgeholt - nach Mitternacht bewertet niemand mehr den
+            # gefragt - nach Mitternacht bewertet niemand mehr den
             # vorletzten Abend, und die Frage waere dann irrefuehrend.
-            tag = heute_lokal
             d = verstrichen(jetzt, tag, ort["breite"], ort["laenge"])
             nachgeholt = d is not None
         if d is None:

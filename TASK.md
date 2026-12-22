@@ -271,11 +271,14 @@ je Vorlaufstufe. BSS erst, wenn genug Archiv da ist (T-0003).
 
 ## Backlog
 
-### T-0107 Kleinbefunde aus dem Grundreview (G6-G9, 14.12.2026)
-- [ ] G6 `bewertungen_holen.py`: Netzfehler fangen, eine Logzeile, Exit 0.
-- [ ] G7 `stufen.stufe_eintrag`: im Rueckfall zuerst `ist_selten(p)` pruefen.
-- [ ] G8 README-Stand, `_hinweis_lauf_morgens` in `konfig.json` nachziehen.
-- [ ] G9 toten Vortagszweig in `erinnerung.py:167-170` entfernen oder begruenden.
+### T-0107 Kleinbefunde aus dem Grundreview (G6-G9, 14.12.2026) -- **ERLEDIGT 22.12.2026**
+- [x] G6 `bewertungen_holen.py`: Netzfehler gibt eine Logzeile und Exit 0, die
+      Noten der uebrigen Orte kommen an. HTTP-Fehler von ntfy (z. B. 403)
+      ebenfalls eine Zeile, aber Exit 1: das ist kein Netzausfall.
+- [x] G7 `stufen.stufe_eintrag`: `p >= p*` heisst "selten", auch ohne Memberanteil.
+- [x] G8 README-Stand und `_hinweis_lauf_morgens`: der Vormittagslauf ist ein
+      eigener voller Abruf (93 von 97 auf dem 18z des Vortags, in jedem Monat).
+- [x] G9 toter Vortagszweig in `erinnerung.py` entfernt.
 
 ### T-0101 Q fuer "auffaellig" neu messen, Fruehjahr 2027 (14.12.2026)
 Aus T-0088 (Folge von T-0084). Zwischenstand 14.12.2026, gerechnet wie im

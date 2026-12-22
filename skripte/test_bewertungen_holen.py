@@ -28,11 +28,13 @@ Wert-Huerde je Block (welche Regression macht ihn rot):
 Lauf:  .venv/bin/python3 skripte/test_bewertungen_holen.py
 """
 import contextlib
+import http.client
 import io
 import json
 import os
 import sys
 import tempfile
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
@@ -268,7 +270,10 @@ def lauf(nachrichten, jetzt=NACH_ALLEM, orte=ORTE, vorbelegt=None,
 
     def antwort_zu(u):
         topic = u.split("/")[3]
-        return "\n".join((je_topic or {}).get(topic, nachrichten))
+        zeilen = (je_topic or {}).get(topic, nachrichten)
+        if isinstance(zeilen, Exception):
+            raise zeilen
+        return "\n".join(zeilen)
 
     alt = (bh.BASIS, bh.warte_auf_netz)
     bh.BASIS = d
@@ -393,6 +398,31 @@ pruefe(abend(z, "berlin", G).get("bewertung") == 3
        and abend(z, "bilbao", G).get("bewertung") == 3,
        "ohne Feld ort (alte Nachrichten) wird sie bei dem Ort uebernommen, "
        "dessen Topic sie lieferte")
+
+print("\n8. T-0107 (G6): Netzfehler ist eine Zeile, kein Abbruch")
+gut = [ntfy(dict(OK, ort="bilbao", note=2))]
+for was in (urllib.error.URLError(TimeoutError("timed out")),
+            TimeoutError("timed out"), ConnectionResetError("weg"),
+            http.client.IncompleteRead(b"halb")):
+    ende = None
+    try:
+        z, _, aus = lauf([], je_topic={"topic-berlin": was, "topic-bilbao": gut})
+    except SystemExit as ex:
+        ende = ex
+    zeilen = [q for q in aus.splitlines() if "Netzfehler" in q]
+    pruefe(ende is None and len(zeilen) == 1 and "berlin" in zeilen[0]
+           and "Traceback" not in aus
+           and abend(z, "bilbao", G).get("bewertung") == 2,
+           "%s bei Berlin: eine Zeile, Exit 0, Bilbaos Note kommt an"
+           % type(was).__name__)
+ende = None
+try:
+    lauf([], je_topic={"topic-bilbao": gut, "topic-berlin":
+                       urllib.error.HTTPError("u", 403, "Forbidden", {}, None)})
+except SystemExit as ex:
+    ende = ex
+pruefe(ende is not None and "HTTP 403" in str(ende.code),
+       "HTTP 403 ist kein Netzausfall: Exitgrund statt Stille")
 
 print()
 if fehler:

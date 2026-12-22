@@ -131,11 +131,17 @@ def stufe_eintrag(e, rang_median, schwelle):
 
     `nach_modelllaeufen` ist False, wenn dem Eintrag der Memberanteil fehlt
     (gerechnet vor T-0084): dann gilt die alte Regel am Rang des Medians, und
-    die Seite soll das sagen.
+    die Seite soll das sagen.  Zuerst zaehlt aber `p`: liegt es ueber der
+    Schwelle, ging ein Push raus, und der Abend heisst "selten", egal wo der
+    Median liegt (T-0107, G7).
     """
     anteil = e.get("anteil_auffaellig")
-    if anteil is None or e.get("p") is None:
+    p = e.get("p")
+    if p is not None and ist_selten(p, schwelle):
+        name, klasse = _anzeige("selten")
+        return name, klasse, True
+    if anteil is None or p is None:
         name, klasse = stufe_alt(rang_median)
         return name, klasse, False
-    name, klasse = stufe(e["p"], anteil, schwelle)
+    name, klasse = stufe(p, anteil, schwelle)
     return name, klasse, True
