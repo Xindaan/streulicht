@@ -187,7 +187,7 @@ wenn sie einen Eintrag in `alarme` haben; die Bilanz zeigt fuer 26.09. und
       letzter Lauf 14:20 UTC, p = 0,569 wie im Alarmeintrag).
 - [x] 14.12.2026 in main gemergt; Nachtrag geprueft: beide Abende stehen (p = 0,569).
 
-### T-0104 Push am Abend selbst nachholen, Vorab-Push klaeren (Grundreview G5, G3, 14.12.2026)
+### T-0104 Push am Abend selbst nachholen, Vorab-Push klaeren (Grundreview G5, G3, 14.12.2026) -- **ERLEDIGT 22.12.2026**
 G5: scheitert der Push im Abendlauf, wird der Alarm nicht gebucht, das
 Fenster aber schon - kein Lauf holt ihn am selben Abend nach. G3: ein Push
 bei Vorlauf >= 1 sperrt den Abend fuer jeden spaeteren Push.
@@ -200,7 +200,17 @@ bei Vorlauf >= 1 sperrt den Abend fuer jeden spaeteren Push.
       `alarme` bleibt gruen, weil `sende_einmal` unter Sperre dasselbe prueft.
 - [x] G3 ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): Vorab-Push bei Vorlauf >= 1 leise ("Tendenz"),
       der Lauf am Abend selbst pusht eigenstaendig.
-- [ ] G3 umsetzen mit Test und Negativprobe.
+- [x] G3 (22.12.2026): `alarm.push_art()` - vor dem Tag des Abends hoechstens
+      eine "Tendenz" (ntfy "low", Buchung in `tendenzen`), am Tag selbst der
+      Alarm ("high", `alarme`), unabhaengig von der Tendenz. Entscheidend ist
+      das Ortsdatum des Laufs; auch der Vormittagslauf am selben Tag alarmiert
+      (so am 18.12.). `nachsenden()` verlangt jetzt einen Lauf von heute, sonst
+      haette der 07:20-Tick aus einer Tendenz von gestern einen Alarm gemacht.
+      Seitentext und README nachgezogen; der Text "wie oft er kommt, ist noch
+      nicht gemessen" verweist auf die Bilanz (T-0102). Test
+      `test_alarm_versand.py` Abschnitt 11, sechs Negativproben schlagen an.
+      Der Test stand auf der echten Uhr und waere nach Sonnenuntergang rot
+      geworden; er laeuft jetzt auf 10:00 UTC.
 
 ### T-0105 Noten dort holen, wo sie zaehlen (Grundreview G2, 14.12.2026)
 Noten je Monat Aug 10, Sep 14, Okt 14, Nov 1, Dez 0; beide Alarmabende und die

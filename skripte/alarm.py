@@ -7,7 +7,8 @@ Ablauf je Ort:
   3. Advektionsversatz je Schicht und Abend aus dem Ensemble-MITTELwind.
   4. Pass 2 - Bewoelkung an den versetzten Punkten.
   5. Score je Member, p = Anteil der Member ueber s*.
-  6. Push, falls p >= p* und dieser Abend noch nicht gemeldet wurde.
+  6. Push, falls p >= p*: am Tag des Abends selbst der Alarm, davor hoechstens
+     eine leise Tendenz (T-0104, `push_art`).
 
 ENTSCHEIDUNGEN, bewusst getroffen:
 
@@ -28,7 +29,8 @@ ENTSCHEIDUNGEN, bewusst getroffen:
   Produkt nichtlinearer Terme; der Score des Mittelfelds ist nicht der
   Mittelwert der Scores (Jensen).
 
-* Idempotenz ueber die Zustandsdatei: je (Ort, Abend) hoechstens ein Alarm.
+* Idempotenz ueber die Zustandsdatei: je (Ort, Abend) hoechstens ein Alarm
+  (`alarme`) und hoechstens eine Tendenz (`tendenzen`).
 """
 import argparse
 import hashlib
@@ -1123,6 +1125,22 @@ def push_ziel(basis_url, tag):
     return "%s/index.html#%s" % (basis_url, tag) if basis_url else None
 
 
+def push_art(tag, heute):
+    """(Zustandsfeld, Titelwort, ntfy-Prioritaet) fuer den Push eines Abends.
+
+    T-0104 (Grundreview G3, Entscheidung Maintainer 14.12.2026).  Vorher
+    trug der ERSTE Lauf ueber der Schwelle den einen Push des Abends, auch
+    Tage vorher; am Abend selbst kam dann nichts mehr, egal wie p stand.
+    Jetzt sind es zwei Meldungen mit eigener Buchung: vor dem Tag des Abends
+    eine leise Tendenz ("low": kein Ton, kein Vibrieren), am Tag selbst der
+    Alarm.  `alarme` heisst damit immer "am Tag selbst gemeldet" - darauf
+    bauen Bilanz und Erinnerung auf.
+    """
+    if str(tag) > str(heute):
+        return "tendenzen", "Tendenz", "low"
+    return "alarme", "Streulicht", "high"
+
+
 # T-0104 (Grundreview G5): ab dieser Ortsstunde holt ein Leerlauf-Tick einen
 # gescheiterten Push fuer den heutigen Abend nach.  Nachts nicht: "high"
 # klingelt (vgl. T-0087).
@@ -1139,6 +1157,8 @@ def nachsenden(zpfad, zustand, kfg, jetzt, trocken=False):
     den gespeicherten Stand: steht der heutige Abend ueber der Schwelle, ist
     unbedient und liegt noch vor Sonnenuntergang, geht der Push jetzt raus -
     mit der Zahl des letzten Laufs, unter derselben Sperre wie im Lauf.
+    Dieser Lauf muss von heute sein (G3): eine Zahl vom Vortag war nur eine
+    Tendenz, ueber den Alarm entscheidet erst ein Lauf am Tag selbst.
     Rueckgabe: Liste der Abende, deren Push wieder scheiterte.
     """
     fehler = []
@@ -1159,6 +1179,8 @@ def nachsenden(zpfad, zustand, kfg, jetzt, trocken=False):
             continue
         if tag in (eintrag.get("alarme") or {}):
             continue
+        if (e.get("verlauf") or [{}])[-1].get("lauf") != tag:
+            continue                       # seit gestern nicht neu gerechnet
         if not stufen.ist_selten(e["p"], kfg["schwelle_wahrscheinlichkeit"]):
             continue
         lz = lokalzeit(tag, e["stunde_utc"], zone)
@@ -1213,13 +1235,13 @@ def ortseintrag(z, name):
     return e
 
 
-def sende_einmal(zpfad, name, tag, senden, p):
-    """Alarm hoechstens einmal senden und sofort buchen (T-0090).
+def sende_einmal(zpfad, name, tag, senden, p, feld="alarme"):
+    """Alarm oder Tendenz hoechstens einmal senden und sofort buchen (T-0090).
 
-    Die Mechanik steht in versand.sende_einmal; hier nur die Alarmbuchung.
+    Die Mechanik steht in versand.sende_einmal; hier nur die Buchung.
     """
     return versand.sende_einmal(
-        zpfad, name, "alarme", tag, senden,
+        zpfad, name, feld, tag, senden,
         {"gesendet": datetime.now(timezone.utc).isoformat(timespec="seconds"),
          "p": p})
 
@@ -1608,6 +1630,7 @@ def _main():
         eintrag = ortseintrag(zustand, name)
         archiv_abende = archive.setdefault(name, {})
         meine = neue_abende.setdefault(name, {})
+        heute = jetzt.astimezone(ZoneInfo(ort.get("zeitzone", "UTC"))).date()
 
         for tag in sorted(erg):
             e = erg[tag]
@@ -1646,8 +1669,9 @@ def _main():
 
             if not selten:
                 continue
-            if tag in eintrag["alarme"]:
-                continue          # Idempotenz: je Abend hoechstens ein Alarm
+            feld, wort, prio = push_art(tag, heute)
+            if tag in (eintrag.get(feld) or {}):
+                continue          # Idempotenz: je Abend und Art hoechstens einer
             if fenster.get(name) == "nachts":
                 # T-0087: kein Push um 02:20 - "high" klingelt.  NICHT buchen:
                 # der naechste Tageslauf findet den Abend unbedient, rechnet
@@ -1655,11 +1679,11 @@ def _main():
                 melde("     -> Push zurueckgestellt (Nachtlauf), der naechste "
                       "Tageslauf sendet")
                 continue
-            titel = "Streulicht %s" % ort["anzeige"]
+            titel = "%s %s" % (wort, ort["anzeige"])
             text = push_text(WOCHENTAG[lz.weekday()], lz.strftime("%d.%m."),
                              lz.strftime("%H:%M"), e["p"], e)
             if a.trocken:
-                print("     [trocken] wuerde senden: %s" % text)
+                print("     [trocken] wuerde senden (%s): %s" % (wort, text))
             else:
                 basis_url = (kfg.get("seiten_basis") or "").rstrip("/")
                 # T-0055: der Versand darf den Lauf nicht mitreissen.  Vorher
@@ -1674,9 +1698,9 @@ def _main():
                 try:
                     wie = sende_einmal(
                         zpfad, name, tag,
-                        lambda: sende(ort["ntfy_alarm"], titel, text, "high",
+                        lambda: sende(ort["ntfy_alarm"], titel, text, prio,
                                       push_ziel(basis_url, tag)),
-                        e["p"])
+                        e["p"], feld)
                 except Exception as ex:
                     # NICHT buchen.  Ein Abend, der als gemeldet gilt, ohne
                     # dass eine Meldung ankam, wird durch die Idempotenz-
@@ -1688,7 +1712,8 @@ def _main():
                           % (type(ex).__name__, ex))
                     push_fehler.append("%s %s" % (name, tag))
                 else:
-                    print("     -> Push gesendet" if wie == "gesendet" else
+                    print("     -> Push gesendet (%s)" % wort
+                          if wie == "gesendet" else
                           "     -> schon gesendet (paralleler Lauf), uebersprungen")
 
     # Erst NACH erfolgreichem Durchlauf eintragen: ein am Kontingent

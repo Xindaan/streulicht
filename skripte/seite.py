@@ -269,10 +269,11 @@ def pushauskunft(hoechste, schwelle_p, kfg, rueckschau=False, veraltet=False,
     Seite zeigt aber drei Stufen und weckt damit die Erwartung, dass die
     mittlere auch etwas ausloest.  Deshalb steht es im Text.
 
-    "spaetestens": den Push traegt der ERSTE Lauf, der die Schwelle sieht -
-    das kann schon der Vormittagslauf sein (`lauf_morgens_utc`).  Der
-    Abendlauf ist die Obergrenze, nicht der Termin.  "einmal, nicht zweimal"
-    bleibt richtig: `zustand["alarme"]` haelt je Abend hoechstens einen fest.
+    "spaetestens": am Tag des Abends traegt den Push der ERSTE Lauf, der die
+    Schwelle sieht - das kann schon der Vormittagslauf sein
+    (`lauf_morgens_utc`).  Der Abendlauf ist die Obergrenze, nicht der Termin.
+    An den Tagen davor kommt hoechstens eine leise Tendenz (T-0104,
+    `alarm.push_art`); beide haelt der Zustand je Abend genau einmal fest.
     """
     if rueckschau:
         return ("R&uuml;ckschau: hier wurde nichts vorhergesagt und "
@@ -295,15 +296,15 @@ def pushauskunft(hoechste, schwelle_p, kfg, rueckschau=False, veraltet=False,
                 "Push. Das ist der normale Zustand: Ein Push kommt nur bei "
                 "<b>selten</b> (mindestens die H&auml;lfte der Modelll&auml;ufe "
                 "&uuml;ber der Schwelle; in der Klimatologie rund 18 Abende "
-                "im Jahr); wie oft er tats&auml;chlich "
-                "kommt, ist noch nicht gemessen. <b>Auff&auml;llig</b> "
+                "im Jahr); wie oft er bisher kam, steht in der Bilanz. <b>Auff&auml;llig</b> "
                 "allein l&ouml;st keinen aus." % (p, wert))
     v = kfg.get("lauf_vorlauf_stunden", 3)
     wann = ("rund eine Stunde vor Sonnenuntergang" if v == 1
             else "rund %g&nbsp;Stunden vor Sonnenuntergang" % v)
     return ("Mindestens ein Abend rei&szlig;t die Schwelle von %d&nbsp;%% "
-            "(h&ouml;chstens %d&nbsp;%%). Der Push geht sp&auml;testens "
-            "%s raus &mdash; einmal, nicht zweimal." % (p, h, wann))
+            "(h&ouml;chstens %d&nbsp;%%). Bleibt es dabei, kommt der Push am "
+            "Tag selbst, sp&auml;testens %s &mdash; einmal, nicht zweimal. "
+            "Vorher gibt es h&ouml;chstens eine leise Tendenz." % (p, h, wann))
 
 
 def letztes_laufziel(jetzt, kfg, breite=52.52, laenge=13.405):
@@ -954,7 +955,7 @@ Abfrage&shy;f&auml;cher, und der Azimut des Sonnenuntergangs.</p></div>
 <p class="fuss">Die Stufe z&auml;hlt, wie viele Modelll&auml;ufe
 (Ensemble-Member) den Abend so sehen:
 <b>selten</b>, wenn mindestens __SCHWELLEP__&nbsp;% von ihnen &uuml;ber der
-Schwelle des Alarms liegen (dann kommt auch der Push),
+Schwelle des Alarms liegen (dann kommt am Tag selbst auch der Push),
 <b>auff&auml;llig</b>, wenn mindestens __QAUFF__&nbsp;% im obersten
 F&uuml;nftel des Jahres liegen (ab dem 80. Perzentil). Die Zahl
 &bdquo;Perzentil des Jahres&ldquo; und die Achse zeigen dagegen, wo der

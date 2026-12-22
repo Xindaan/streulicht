@@ -272,6 +272,8 @@ def main():
            "der Alarmfall nennt den Sonnenuntergang als Bezug")
     pruefe("einmal, nicht zweimal" in alarm_text,
            "und weiterhin: einmal, nicht zweimal")
+    pruefe("am Tag selbst" in alarm_text and "leise Tendenz" in alarm_text,
+           "der Alarm kommt am Tag selbst, davor hoechstens eine Tendenz (T-0104)")
     pruefe("kein Push" in still_text, "der Normalfall sagt weiter: kein Push")
     pruefe("nichts gepusht" in rueck_text, "die Rueckschau bleibt unveraendert")
 

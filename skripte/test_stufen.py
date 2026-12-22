@@ -167,7 +167,7 @@ def lauf():
 
 z, gesendet, arch = lauf()
 abende = {t: e for t, e in z["abende"].items() if e.get("p") in PS}
-gebucht = set(z["alarme"])
+gebucht = set(z["alarme"]) | set(z["tendenzen"])     # T-0104: vorab Tendenz
 orakel = {t for t, e in abende.items() if e["p"] >= SCHWELLE}
 stufe_selten = {t for t, e in abende.items()
                 if stufen.stufe(e["p"], e.get("anteil_auffaellig", 0.0),

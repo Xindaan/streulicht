@@ -284,8 +284,8 @@ kfg = json.load(open(os.path.join(BASIS, "konfig.json")))
 still = seite.pushauskunft(0.08, 0.5, kfg)
 pruefe("Es kommt kein Push" in still and "sind es nicht" not in still,
        "Normalfall: kein Push, und keine behauptete Alarmrate")
-pruefe("noch nicht gemessen" in still and "Klimatologie" in still,
-       "die 18 Abende stehen als Klimatologie, die Alarmrate als ungemessen")
+pruefe("steht in der Bilanz" in still and "Klimatologie" in still,
+       "die 18 Abende stehen als Klimatologie, die Zahl der Alarme in der Bilanz")
 pruefe("unter 6" in seite.pushauskunft(0.0, 0.5, kfg, n_member=51),
        "0 von 51: 'unter 6 %', nicht 'hoechstens 0 %'")
 alt_text = seite.pushauskunft(0.08, 0.5, kfg, veraltet=True)

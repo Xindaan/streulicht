@@ -17,6 +17,7 @@ sich selbst: ein toter Push ist kein toter Lauf.
 
 Lauf:  python3 skripte/test_alarm_versand.py
 """
+import datetime as _dt
 import json
 import os
 import shutil
@@ -40,11 +41,23 @@ def pruefe(bed, text):
         fehler.append(text)
 
 
-DETAILS = []          # (Text, Klickziel) jedes Sendeversuchs, fuer Abschnitt 1b
+DETAILS = []     # (Text, Klickziel, Titel, Prioritaet) jedes Sendeversuchs
+
+# Der Lauf steht fest auf 10:00 UTC des heutigen Tages: in Berlin ist das zu
+# jeder Jahreszeit Tag und vor Sonnenuntergang.  Mit der echten Uhr fehlte
+# abends der heutige Abend, und damit der Alarm (T-0104, G3).
+HEUTE_TAG = _dt.datetime.now(_dt.timezone.utc).date()
+MITTAGS = "%sT10:00" % HEUTE_TAG
+
+
+def gebucht(eintrag):
+    """Alle Meldungen eines Orts: Alarme und Tendenzen."""
+    return sorted(list(eintrag.get("alarme") or {})
+                  + list(eintrag.get("tendenzen") or {}))
 
 
 def lauf(sende_wirft, zweitort=False, geheim=None, topic_in_konfig=True,
-         vorher=None, nach_rechnung=None, jetzt=None, log=None):
+         vorher=None, nach_rechnung=None, jetzt=MITTAGS, log=None):
     """Einen vollstaendigen Alarmlauf fahren.
 
     zweitort:       zweiter Ort "zweitort"; sein Abruf wirft `Kontingent`.
@@ -87,7 +100,7 @@ def lauf(sende_wirft, zweitort=False, geheim=None, topic_in_konfig=True,
 
     def sende(topic, titel, text, prio="default", klick=None):
         gesendet.append(topic)
-        DETAILS.append((text, klick))
+        DETAILS.append((text, klick, titel, prio))
         if sende_wirft:
             raise urllib.error.URLError("ntfy nicht erreichbar (Test)")
         return 200
@@ -112,7 +125,7 @@ def lauf(sende_wirft, zweitort=False, geheim=None, topic_in_konfig=True,
     alarm.lauf_ort = lauf_ort
     if log is not None:
         alarm.melde = log.append
-    argv = ["alarm.py", "--konfig", kp] + (["--jetzt", jetzt] if jetzt else [])
+    argv = ["alarm.py", "--konfig", kp, "--jetzt", jetzt]
     sicher, sys.argv = sys.argv, argv
     ende = None
     try:
@@ -151,14 +164,14 @@ print("\n1b. Text und Klickziel des Push (T-0080, Review uiux#9, #10)")
 # Der Zustand des Laufs nennt die Abende, die gebucht wurden; jeder davon
 # muss im Klickziel stehen.
 pruefe(bool(DETAILS), "der Lauf hat Texte und Ziele aufgezeichnet")
-abende_gebucht = sorted(e.get("alarme", {}))
-ziele = [k for _t, k in DETAILS]
+abende_gebucht = gebucht(e)
+ziele = [d[1] for d in DETAILS]
 pruefe(bool(ziele) and all(k and "/index.html#" in k for k in ziele),
        "jedes Klickziel nennt einen Abend (#JJJJ-MM-TT): %s" % ziele[:1])
 pruefe(sorted((k or "").partition("#")[2] for k in ziele) == abende_gebucht,
-       "die Abende in den Zielen sind genau die gebuchten Alarmabende")
+       "die Abende in den Zielen sind genau die gebuchten")
 pruefe(all("Sonnenuntergang" in t and "der Modelll\u00e4ufe" in t
-           and t.rstrip().endswith(".") for t, _k in DETAILS),
+           and t.rstrip().endswith(".") for t, _k, _ti, _p in DETAILS),
        "Text nennt Sonnenuntergang und Modelll\u00e4ufe, endet mit Punkt")
 
 print("\n2. Der Versand scheitert - der Rest des Laufs muss stehen bleiben")
@@ -177,9 +190,9 @@ print("\n3. Aber der gescheiterte Push wird NICHT als gesendet gebucht")
 # Sonst waere der Fix schlimmer als der Fehler: ein Abend gaelte als
 # gemeldet, ohne dass je eine Meldung ankam - und die Idempotenzsperre
 # verhindert dauerhaft, dass er nachgeholt wird.
-pruefe(not e.get("alarme"),
-       "keine Alarmbuchung fuer einen Push, der nie ankam (%s)"
-       % (sorted(e.get("alarme", {})) or "-"))
+pruefe(not gebucht(e),
+       "keine Buchung fuer einen Push, der nie ankam (%s)"
+       % (gebucht(e) or "-"))
 pruefe(isinstance(ende1, SystemExit) and ende1.code not in (None, 0)
        and "Push nicht gesendet" in str(ende1.code),
        "T-0090: der Lauf endet mit Exitcode != 0 und nennt den Grund")
@@ -189,7 +202,6 @@ print("\n4. Dieselbe Klasse in erinnerung.py (Isomorphie-Check)")
 # der naechste Tick versucht es erneut.  Ab dem ZWEITEN Ort geht die Buchung
 # des ersten verloren, weil main() abbricht, bevor geschrieben wird - und der
 # erste Ort bekommt seine Aufforderung ein zweites Mal.
-import datetime as _dt                                       # noqa: E402
 import erinnerung                                            # noqa: E402
 from sonnen.geometrie import sonnenuntergang as _su          # noqa: E402
 
@@ -266,9 +278,9 @@ z, ges, _d, ende = lauf(sende_wirft=False, zweitort=True)
 b = z.get("berlin", {})
 pruefe(isinstance(ende, alarm.Kontingent), "der Lauf bricht am Kontingent ab")
 pruefe(bool(ges) and bool(b.get("alarme"))
-       and len(b.get("alarme", {})) == len(ges),
-       "jeder gesendete Alarm von Ort 1 steht im Zustand (%d gesendet, %d "
-       "gebucht)" % (len(ges), len(b.get("alarme", {}))))
+       and len(gebucht(b)) == len(ges),
+       "jede gesendete Meldung von Ort 1 steht im Zustand (%d gesendet, %d "
+       "gebucht)" % (len(ges), len(gebucht(b))))
 pruefe(not b.get("laeufe"),
        "der Lauf selbst ist NICHT gebucht - das Fenster bleibt offen")
 z2, ges2, _d, _e = lauf(sende_wirft=False, vorher=z)
@@ -283,8 +295,9 @@ print("\n6. T-0090: ein paralleler Lauf hat inzwischen gesendet")
 def parallel_gebucht(zpfad, erg):
     zz = json.load(open(zpfad)) if os.path.exists(zpfad) else {}
     e = zz.setdefault("berlin", {})
-    e.setdefault("alarme", {}).update(
-        {t: {"gesendet": "parallel", "p": 1.0} for t in erg})
+    for feld in ("alarme", "tendenzen"):
+        e.setdefault(feld, {}).update(
+            {t: {"gesendet": "parallel", "p": 1.0} for t in erg})
     with open(zpfad, "w") as f:
         json.dump(zz, f)
 
@@ -376,12 +389,12 @@ print("\n10. T-0104 (G5): Leerlauf-Tick holt den gescheiterten Push fuer HEUTE n
 # Fenster ist gebucht (T-0055) - bisher kam an diesem Abend nichts mehr.
 # Durch main() mit --geplant, damit belegt ist, dass der Tick den Schritt
 # wirklich ruft (nicht nur, dass nachsenden() rechnet).
-import datetime as _dt  # noqa: E402
 
 HEUTE10 = "2026-06-20"                  # Sonnenuntergang Berlin ~19:33 UTC
 
 
-def tick(uhr_utc, sende_wirft=False, alarme=None, p=0.6):
+def tick(uhr_utc, sende_wirft=False, alarme=None, p=0.6, gerechnet=HEUTE10,
+         tendenzen=None):
     d = tempfile.mkdtemp()
     os.makedirs(os.path.join(d, "daten"))
     zp = os.path.join(d, "daten", "zustand.json")
@@ -393,9 +406,11 @@ def tick(uhr_utc, sende_wirft=False, alarme=None, p=0.6):
     json.dump(kfg, open(kp, "w"))
     abend = {"p": p, "median": 0.8, "stunde_utc": 19.55, "azimut": 305.0,
              "dt_h": 0.5, "schirm": "mid", "A": 0.9, "sicht": 0.9,
-             "weg": 0.5, "n_member": 51, "n_member_gesamt": 51}
+             "weg": 0.5, "n_member": 51, "n_member_gesamt": 51,
+             "verlauf": [{"lauf": "2026-06-18"}, {"lauf": gerechnet}]}
     json.dump({"berlin": {"abende": {HEUTE10: abend},
                           "alarme": dict(alarme or {}),
+                          "tendenzen": dict(tendenzen or {}),
                           "laeufe": {HEUTE10: {"abends": "x"}}}},
               open(zp, "w"))
     gesendet = []
@@ -449,6 +464,45 @@ pruefe(len(ges) == 1 and not al,
        "Nachsenden scheitert: versucht, NICHT gebucht")
 pruefe(isinstance(ende, SystemExit) and "Push nicht gesendet" in str(ende.code),
        "... und der Tick endet mit Exitgrund (%s)" % ende)
+al, ges, _e = tick("07:20", gerechnet="2026-06-19")
+pruefe(not ges, "Zahl von gestern: kein Alarm, bevor ein Lauf von heute rechnet")
+al, ges, _e = tick("10:20", tendenzen={HEUTE10: {"p": 0.6}})
+pruefe(len(ges) == 1 and HEUTE10 in al,
+       "eine Tendenz vom Vortag sperrt das Nachsenden nicht")
+
+print("\n11. T-0104 (G3): vorab leise Tendenz, am Tag selbst eigener Alarm")
+# Zwei Laeufe an zwei Tagen gegen denselben Zustand.  Gemessen wird, was
+# gesendet wird: Titel, Prioritaet und Ziel, nicht die Buchung allein.
+MORGEN = str(HEUTE_TAG + _dt.timedelta(days=1))
+
+
+def meldungen(vorher, jetzt):
+    del DETAILS[:]
+    z_, _g, _d, _ende = lauf(sende_wirft=False, vorher=vorher, jetzt=jetzt)
+    return z_, {k.partition("#")[2]: (ti, pr) for _t, k, ti, pr in DETAILS}
+
+
+z, m = meldungen(None, MITTAGS)
+pruefe(m.get(str(HEUTE_TAG)) == ("Streulicht Berlin", "high"),
+       "heute: Alarm mit Prioritaet high (%s)" % (m.get(str(HEUTE_TAG)),))
+pruefe(m.get(MORGEN) == ("Tendenz Berlin", "low"),
+       "morgen: Tendenz mit Prioritaet low (%s)" % (m.get(MORGEN),))
+pruefe(sorted(z["berlin"]["alarme"]) == [str(HEUTE_TAG)]
+       and MORGEN in z["berlin"]["tendenzen"],
+       "als Alarm gebucht ist nur der heutige Abend")
+z, m = meldungen(z, "%sT12:00" % HEUTE_TAG)
+pruefe(not m, "zweiter Lauf am selben Tag: keine Wiederholung (%d)" % len(m))
+z, m = meldungen(z, "%sT10:00" % MORGEN)
+pruefe(m.get(MORGEN) == ("Streulicht Berlin", "high"),
+       "am Tag selbst kommt der Alarm trotz frueherer Tendenz (%s)"
+       % (m.get(MORGEN),))
+pruefe(sorted(z["berlin"]["alarme"]) == [str(HEUTE_TAG), MORGEN]
+       and [v for v in m.values() if v[1] == "high"] == [m.get(MORGEN)],
+       "und nur dieser eine")
+# Ortsdatum, nicht UTC: 22:30 UTC ist in Berlin schon der naechste Tag.
+pruefe(alarm.push_art("2026-06-21", _dt.date(2026, 6, 20))[0] == "tendenzen"
+       and alarm.push_art("2026-06-20", _dt.date(2026, 6, 20))[0] == "alarme",
+       "push_art: Vorlauf 1 ist Tendenz, Vorlauf 0 Alarm")
 
 print()
 if fehler:

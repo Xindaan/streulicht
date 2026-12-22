@@ -506,10 +506,15 @@ Verfuegbarkeit des 06z, im Winter davor &mdash; dort benutzen beide Laeufe
 denselben 18z und der zweite bringt nichts Neues. Frueher geht es nicht: bei
 Sonnenuntergang um 15:53 gibt es schlicht nichts Frischeres.
 
-**Der zweite Lauf schiebt keinen zweiten Push nach.** Je Abend geht
-hoechstens ein Alarm raus, das haelt `zustand["alarme"]` fest. Der
-Vormittagslauf sorgt dafuer, dass ein Abend ueber der Schwelle frueher
-gemeldet wird und die Seite vormittags nicht den Vorabend zeigt.
+**Je Abend hoechstens zwei Meldungen (T-0104).** An den Tagen davor geht
+hoechstens eine **Tendenz** raus, Titel "Tendenz Berlin", ntfy-Prioritaet
+"low" (kein Ton, kein Vibrieren). Am Tag des Abends selbst sendet der erste
+Lauf ueber der Schwelle den **Alarm** mit Prioritaet "high", unabhaengig von
+einer frueheren Tendenz; faellt die Zahl bis dahin unter die Schwelle, kommt
+nichts mehr. `daten/zustand.json` haelt beide getrennt fest (`tendenzen`,
+`alarme`), jede hoechstens einmal je Abend. Bilanz und Abenderinnerung zaehlen
+nur `alarme`. Scheitert der Alarm am ntfy-Versand, holt ihn der naechste
+stuendliche Tick bis Sonnenuntergang nach.
 
 Im Winter benutzen beide Laeufe denselben 18z-Lauf des Vortags - der zweite
 ist dann redundant. Seit dem Blockcache (T-0074) kostet er dann auch nichts
@@ -727,7 +732,7 @@ python3 skripte/wegterm.py
 **Kein Push angekommen.** Topic in der ntfy-App abonniert? `--trocken` zeigt,
 ob ueberhaupt ein Abend die Schwelle reisst. Idempotenz: fuer einen Abend, der
 schon gemeldet wurde, kommt kein zweiter Push — `daten/zustand.json` unter
-`alarme` nachsehen.
+`alarme` nachsehen (leise Vorab-Meldungen stehen unter `tendenzen`).
 
 **`Kontingent: ... limit exceeded`.** Minuetlich wird automatisch abgewartet;
 stuendlich und taeglich nicht. Der Blockcache der Kalibrierungsskripte haelt

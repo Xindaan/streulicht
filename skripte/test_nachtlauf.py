@@ -245,8 +245,8 @@ pruefe(len(z.get("abende") or {}) >= 2,
        "die Folgetage stehen im Zustand (%d Abende)" % len(z.get("abende") or {}))
 pruefe(not r["gesendet"], "kein Push um 02:20 (%d Sendungen, Schwelle 0)"
        % len(r["gesendet"]))
-pruefe(not z.get("alarme"), "kein Abend als gemeldet gebucht (%s)"
-       % sorted(z.get("alarme") or {}))
+pruefe(not z.get("alarme") and not z.get("tendenzen"),
+       "kein Abend als gemeldet gebucht (%s)" % sorted(z.get("alarme") or {}))
 a = r["archiv"].get("%s_nachts.json" % T) or {}
 pruefe(a.get("modelllauf") == "2026-10-09T18:00+00:00"
        and a.get("fenster") == "nachts",
@@ -258,11 +258,12 @@ M = dt.datetime.combine(T, dt.time(int(hh), int(mm)), UTC)
 r2 = lauf(r["zustand"], M)
 z2 = r2["zustand"][ORT["name"]]
 prios = [x[0][3] if len(x[0]) > 3 else x[1].get("prio") for x in r2["gesendet"]]
-pruefe(r2["gesendet"] and set(prios) == {"high"},
+pruefe(prios.count("high") == 1 and set(prios) == {"high", "low"},
        "der Vormittagslauf sendet die zurueckgestellten Pushs (%d, Prioritaet %s)"
        % (len(r2["gesendet"]), sorted(set(prios))))
 pruefe(set(z2["laeufe"][str(T)]) == {"nachts", "morgens"}
-       and len(z2.get("alarme") or {}) == len(r2["gesendet"]),
+       and list(z2["alarme"]) == [str(T)]
+       and len(z2["alarme"]) + len(z2["tendenzen"]) == len(r2["gesendet"]),
        "und bucht sie (%d Alarme, Laeufe %s)"
        % (len(z2.get("alarme") or {}), sorted(z2["laeufe"][str(T)])))
 
