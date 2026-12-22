@@ -9,6 +9,52 @@ E2 Alarm · E3 Oberflaeche.
 
 ## Doing
 
+## Next
+
+### T-0105 Noten dort holen, wo sie zaehlen (Grundreview G2, 14.12.2026)
+Noten je Monat Aug 10, Sep 14, Okt 14, Nov 1, Dez 0; beide Alarmabende und die
+sieben hoechsten Vorhersagen ohne gueltige Note.
+- [x] Abenderinnerung kommt am Telefon an (Maintainer 14.12.2026).
+- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): an "auffaellig"/"selten"-Abenden immer mit normaler
+      Prioritaet fragen, sonst zwei Stichprobenabende je Woche (`gezogen`).
+- [x] 22.12.2026: `erinnerung.immer_fragen()` - Alarmabende und Stufe
+      "auffaellig"/"selten" immer mit Prioritaet "default"; sonst zwei
+      Stichprobenabende je Woche (`bewertung_tage_pro_woche` 7 -> 2), weiter
+      "low". Der Grund steht je Aufforderung im Zustand, damit eine spaetere
+      Auswertung die Schichten gewichten kann. Test `test_erinnerung.py`
+      Abschnitt 9, Negativproben schlagen an.
+- [ ] OFFEN (Maintainer): reichen zwei Stichprobenabende fuer das
+      Erfolgskriterium? Vorlage `docs/entscheidungen-2026-12-22.md` Nr. 1.
+
+### T-0089 Namens-Leak im public Repo: Rest und Historie (04.11.2026)
+Aktueller Stand bereinigt (Klarname -> "Maintainer", Home-Pfad -> `~`), Guard
+`tools/public_push_guard.sh` als pre-push aktiv (README "Pre-Push-Guard").
+Offen, je eine Entscheidung des Maintainers:
+- [x] Historie: 146 Commits, 38 Pfade in alten Commits und 48 Message-Zeilen
+      tragen den Klarnamen. **ENTSCHIEDEN 04.11.2026 (Maintainer): bleibt wie
+      sie ist** - kein Rewrite, kein force-push, keine Neuanlage. Umschreiben
+      haette alte SHAs bei GitHub ohnehin abrufbar gelassen.
+- [x] Betriebsbezeichner: **ENTSCHIEDEN 04.11.2026 (Maintainer): B.**
+      Ersetzt: Notendatei heisst `daten/bewertung_maintainer.json` (Datei
+      umbenannt, Lesepfade in fensterterm.py, icond2_test.py, satellit.py,
+      wegterm.py; kein Schreiber im Code, Datei seit 14.08. unveraendert);
+      Commit-Adresse der Pages-Auslieferung `noreply@streulicht.invalid`
+      (`.invalid` ist reserviert, kann keinem GitHub-Konto zufallen).
+      **Bewusst belassen:** Home-Pfade in `betrieb/*.plist` und die
+      launchd-Labels mit Privatdomain - Umstellen hiesse Agenten neu laden
+      (bootout/bootstrap). Der Guard duldet Home-Pfade nur dort und blockt
+      den Klarnamen jetzt auch in Bezeichnern (`_name`).
+
+### T-0007 Gelaende in den Fensterterm
+DEM-Freigaengigkeit des Strahls. Ab freier Ortswahl zwingend, nicht optional
+(Muenchen im Dezember: Alpen bei 250 km, Strahl bei 1,22 km).
+
+### T-0008 Dispersion und Skill ueber Vorlauf
+Rangdiagramm des Scores; Korrelation Ensemble-Median gegen Kurzfrist-Score
+je Vorlaufstufe. BSS erst, wenn genug Archiv da ist (T-0003).
+
+## Backlog
+
 ### T-0072 WeatherNext 3 anbinden - ENTSCHIEDEN 08.09.2026 - RUHT seit 14.12.2026 (geparkt auf `park/wn3-2026-12`, T-0106)
 **Alle unten genannten `skripte/wn3*.py` und `test_wn3*.py` liegen nur auf dem
 Branch `park/wn3-2026-12`.**
@@ -163,145 +209,6 @@ stehen im Backlog-Block T-0072.
       - wn3#F3: r = 0,868 bei n = 11 (95-%-Intervall 0,56 bis 0,97) und
         "8 von 11" (einseitig p = 0,11) tragen "systematisch hoeher" nicht.
 
-## Next
-
-### T-0102 Bilanz rechnen statt ankuendigen (Grundreview G1, 14.12.2026) -- **ERLEDIGT 22.12.2026**
-`skripte/bisher.py:325-333` ist Platzhaltertext. Bilanzseite soll aus Archiv
-und Noten rechnen: Alarme gegen Monatsklimatologie, Notenverteilung je Stufe,
-Rangkorrelation mit Vertrauensband, Zahl der gueltigen Noten.
-- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): Treffer = Note >= 4, "nicht gesehen" (Note 0) zaehlt nicht;
-      Erfolgskriterium neu (steht in STATE.md "Ziel").
-- [x] 22.12.2026: `skripte/bilanz.py` rechnet, `bisher.py` zeigt es ueber den
-      Karten. Prognose eines Abends = letzter Archivlauf vor Sonnenuntergang
-      nach der Advektionskorrektur. Stand der Betriebsdaten 22.12.: 29 gueltige
-      Noten, 10 "nicht gesehen"; 3 Alarme (26.09., 30.09., 18.12.) an 108
-      Abenden gegen 6,3 erwartete (95 %: 2-11), keiner mit Note; 2 Abende mit
-      Note 4 ohne Alarm; Rangkorrelation +0,22 (-0,26 bis +0,62, n = 19).
-      Test `test_bilanz.py` gegen Handrechnung, zehn Negativproben schlagen an.
-
-### T-0103 Alarmabende nicht wegraeumen (Grundreview G4, 14.12.2026) -- **ERLEDIGT 14.12.2026**
-`raeume()` in `alarm.py` loescht unbewertete Abende nach 30 Tagen auch dann,
-wenn sie einen Eintrag in `alarme` haben; die Bilanz zeigt fuer 26.09. und
-30.09. "keine Prognose ... gerechnet" (live nachgeprueft). Keine Entscheidung noetig.
-- [x] `raeume()` behaelt Abende mit Alarm; Test in `test_zustandspflege.py`,
-      Negativprobe (Bedingung entfernt -> 2 FEHL). 14.12.2026.
-- [x] 26.09. und 30.09. aus dem Archiv unter Sperre nachgetragen (14.12.2026,
-      letzter Lauf 14:20 UTC, p = 0,569 wie im Alarmeintrag).
-- [x] 14.12.2026 in main gemergt; Nachtrag geprueft: beide Abende stehen (p = 0,569).
-
-### T-0104 Push am Abend selbst nachholen, Vorab-Push klaeren (Grundreview G5, G3, 14.12.2026) -- **ERLEDIGT 22.12.2026**
-G5: scheitert der Push im Abendlauf, wird der Alarm nicht gebucht, das
-Fenster aber schon - kein Lauf holt ihn am selben Abend nach. G3: ein Push
-bei Vorlauf >= 1 sperrt den Abend fuer jeden spaeteren Push.
-- [x] G5 (14.12.2026): `alarm.nachsenden()` - jeder Leerlauf-Tick ab 07:00
-      Ortszeit sendet einen unbedienten Alarm fuer HEUTE vor Sonnenuntergang
-      nach, ohne Abruf, ueber `sende_einmal`. Das Fenster bleibt gebucht
-      (T-0055). Kein Sofort-Retry im Prozess: ein Timeout kann zugestellt
-      haben. Test `test_alarm_versand.py` Abschnitt 10; Negativproben: Aufruf,
-      Nacht- und Sonnenuntergangs-Riegel schlagen an; die Vorpruefung auf
-      `alarme` bleibt gruen, weil `sende_einmal` unter Sperre dasselbe prueft.
-- [x] G3 ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): Vorab-Push bei Vorlauf >= 1 leise ("Tendenz"),
-      der Lauf am Abend selbst pusht eigenstaendig.
-- [x] G3 (22.12.2026): `alarm.push_art()` - vor dem Tag des Abends hoechstens
-      eine "Tendenz" (ntfy "low", Buchung in `tendenzen`), am Tag selbst der
-      Alarm ("high", `alarme`), unabhaengig von der Tendenz. Entscheidend ist
-      das Ortsdatum des Laufs; auch der Vormittagslauf am selben Tag alarmiert
-      (so am 18.12.). `nachsenden()` verlangt jetzt einen Lauf von heute, sonst
-      haette der 07:20-Tick aus einer Tendenz von gestern einen Alarm gemacht.
-      Seitentext und README nachgezogen; der Text "wie oft er kommt, ist noch
-      nicht gemessen" verweist auf die Bilanz (T-0102). Test
-      `test_alarm_versand.py` Abschnitt 11, sechs Negativproben schlagen an.
-      Der Test stand auf der echten Uhr und waere nach Sonnenuntergang rot
-      geworden; er laeuft jetzt auf 10:00 UTC.
-
-### T-0105 Noten dort holen, wo sie zaehlen (Grundreview G2, 14.12.2026)
-Noten je Monat Aug 10, Sep 14, Okt 14, Nov 1, Dez 0; beide Alarmabende und die
-sieben hoechsten Vorhersagen ohne gueltige Note.
-- [x] Abenderinnerung kommt am Telefon an (Maintainer 14.12.2026).
-- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): an "auffaellig"/"selten"-Abenden immer mit normaler
-      Prioritaet fragen, sonst zwei Stichprobenabende je Woche (`gezogen`).
-- [x] 22.12.2026: `erinnerung.immer_fragen()` - Alarmabende und Stufe
-      "auffaellig"/"selten" immer mit Prioritaet "default"; sonst zwei
-      Stichprobenabende je Woche (`bewertung_tage_pro_woche` 7 -> 2), weiter
-      "low". Der Grund steht je Aufforderung im Zustand, damit eine spaetere
-      Auswertung die Schichten gewichten kann. Test `test_erinnerung.py`
-      Abschnitt 9, Negativproben schlagen an.
-- [ ] OFFEN (Maintainer): reichen zwei Stichprobenabende fuer das
-      Erfolgskriterium? Vorlage `docs/entscheidungen-2026-12-22.md` Nr. 1.
-
-### T-0106 Ballast abwerfen (Grundreview Abschnitt 3, 14.12.2026) -- **ERLEDIGT 22.12.2026**
-- [x] Archiviert (22.12.2026): 24 Analyse-Skripte, vier `sonnen/`-Helfer und
-      ihre Tests liegen in `archiv/` (Uebersicht `archiv/README.md`). Beleg:
-      Importgraph und Namenssuche ueber `betrieb/`, `.github/`, `tools/`,
-      `.claude/`, `web/`, `stil/`, `skripte/`; kein Lauf braucht sie. Alle
-      laden am neuen Ort, die vier Archivtests sind gruen, die Seiten bis auf
-      einen Kommentar bytegleich. `klimatologie.py` bleibt.
-- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): WN3 auf Branch parken (T-0072 ruht, Geldfrage entfaellt).
-- [x] WN3 geparkt (22.12.2026): Leser, Quantil- und Vergleichsskript, der
-      Zweig in `alarm.py` und drei Testdateien liegen vollstaendig auf dem
-      lokalen Branch `park/wn3-2026-12` (Commit `ff010f5`). Im Betrieb bleibt
-      nur der Riegel `schwelle_passt` (Modell und Schwelle muessen
-      zusammenpassen), jetzt geprueft in `test_ausfall.py` Abschnitt f.
-- [x] Nachtlauf gestrichen (22.12.2026), samt `test_nachtlauf.py` und Schalter
-      `nachtlauf`. Der Vormittagslauf springt auch in der Winterpause ein, wenn
-      der Abendlauf des Vortags ausfiel; damit bleibt kein Ausfalltag laenger
-      als bis 09:20 UTC ohne Zahlen.
-- [x] Rueckschau-Modus in `seite.py` gestrichen, `fan_setzen` auf den Riegel
-      gekuerzt (22.12.2026).
-- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): Vormittagslauf im Winter aussetzen.
-- [x] 22.12.2026 umgesetzt: `lauf_morgens_pause_monate` = November bis Januar.
-      Das vorgesehene Kriterium traegt nicht: der Vormittagslauf rechnet in
-      JEDEM Monat auf dem 18z des Vortags (93 von 97 Laeufen). Genommen ist der
-      Abstand zum Abendlauf, im ganzen Monat hoechstens 4 h (Nov-Jan 2,5-3,5 h;
-      Feb und Okt bis 4,4 h). Preis: ein Alarm kommt dann erst rund 2,5 h vor
-      Sonnenuntergang statt 5,5 h (so am 18.12.). Test `test_lauffenster.py`
-      Abschnitt 2 und 8.
-
-### T-0100 Nachtlauf teilt nie den Cache mit dem Vormittagslauf (14.12.2026) -- **ERLEDIGT 22.12.2026** (Nachtlauf gestrichen, T-0106)
-Aus T-0088 (Nachzaehlung zu T-0087). 09.10.-14.12.: 18z des Vortags erst ab
-04:20 Ortszeit (62 von 62 Tagen), die zwei Nachtlaeufe (11.10., 25.11.)
-hatten 0 Orte aus dem Blockcache. Vorlage: `docs/entscheidungen-2026-12-14.md`
-Nr. 2, Empfehlung B (so lassen; A = Nachtfenster ab 05:20).
-- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): B (so lassen). Fuer den Nachtlauf gilt T-0106.
-
-### T-0089 Namens-Leak im public Repo: Rest und Historie (04.11.2026)
-Aktueller Stand bereinigt (Klarname -> "Maintainer", Home-Pfad -> `~`), Guard
-`tools/public_push_guard.sh` als pre-push aktiv (README "Pre-Push-Guard").
-Offen, je eine Entscheidung des Maintainers:
-- [x] Historie: 146 Commits, 38 Pfade in alten Commits und 48 Message-Zeilen
-      tragen den Klarnamen. **ENTSCHIEDEN 04.11.2026 (Maintainer): bleibt wie
-      sie ist** - kein Rewrite, kein force-push, keine Neuanlage. Umschreiben
-      haette alte SHAs bei GitHub ohnehin abrufbar gelassen.
-- [x] Betriebsbezeichner: **ENTSCHIEDEN 04.11.2026 (Maintainer): B.**
-      Ersetzt: Notendatei heisst `daten/bewertung_maintainer.json` (Datei
-      umbenannt, Lesepfade in fensterterm.py, icond2_test.py, satellit.py,
-      wegterm.py; kein Schreiber im Code, Datei seit 14.08. unveraendert);
-      Commit-Adresse der Pages-Auslieferung `noreply@streulicht.invalid`
-      (`.invalid` ist reserviert, kann keinem GitHub-Konto zufallen).
-      **Bewusst belassen:** Home-Pfade in `betrieb/*.plist` und die
-      launchd-Labels mit Privatdomain - Umstellen hiesse Agenten neu laden
-      (bootout/bootstrap). Der Guard duldet Home-Pfade nur dort und blockt
-      den Klarnamen jetzt auch in Bezeichnern (`_name`).
-
-### T-0007 Gelaende in den Fensterterm
-DEM-Freigaengigkeit des Strahls. Ab freier Ortswahl zwingend, nicht optional
-(Muenchen im Dezember: Alpen bei 250 km, Strahl bei 1,22 km).
-
-### T-0008 Dispersion und Skill ueber Vorlauf
-Rangdiagramm des Scores; Korrelation Ensemble-Median gegen Kurzfrist-Score
-je Vorlaufstufe. BSS erst, wenn genug Archiv da ist (T-0003).
-
-## Backlog
-
-### T-0107 Kleinbefunde aus dem Grundreview (G6-G9, 14.12.2026) -- **ERLEDIGT 22.12.2026**
-- [x] G6 `bewertungen_holen.py`: Netzfehler gibt eine Logzeile und Exit 0, die
-      Noten der uebrigen Orte kommen an. HTTP-Fehler von ntfy (z. B. 403)
-      ebenfalls eine Zeile, aber Exit 1: das ist kein Netzausfall.
-- [x] G7 `stufen.stufe_eintrag`: `p >= p*` heisst "selten", auch ohne Memberanteil.
-- [x] G8 README-Stand und `_hinweis_lauf_morgens`: der Vormittagslauf ist ein
-      eigener voller Abruf (93 von 97 auf dem 18z des Vortags, in jedem Monat).
-- [x] G9 toter Vortagszweig in `erinnerung.py` entfernt.
-
 ### T-0101 Q fuer "auffaellig" neu messen, Fruehjahr 2027 (14.12.2026)
 Aus T-0088 (Folge von T-0084). Zwischenstand 14.12.2026, gerechnet wie im
 Nachtrag von `docs/entscheidungen-2026-10-09.md` Nr. 1 (Rechnung reproduziert
@@ -371,92 +278,6 @@ Fassungen bytegleich (gemessen), also nur Dopplung. Test
       wird zu `20:00+00:00` (`fromisoformat(...).replace(tzinfo=utc)`).
 - [x] `alarm.py:1406`, `:1447`, `:1518`, `:1538`: `setdefault` greift nur,
       wenn der Ort ganz fehlt; ein Ortseintrag ohne `alarme` gaebe KeyError.
-
-### T-0091 Push-Pfad: Guard laesst bei technischem Fehler durch, Auslieferung ohne Prognoseseite (21.11.2026) -- **ERLEDIGT 22.12.2026**
-- [x] Erledigt 21.11.2026 (e2deb7b): der Guard verweigert, sobald eine
-      Pruefung technisch scheitert (grep/git grep >= 2, rev-list, log,
-      ls-tree, diff-tree); Test `skripte/test_push_guard.py` gegen einen
-      Wegwerf-Remote, gegen den alten Guard 5 von 8 Faellen rot.
-      Befund war: `tools/public_push_guard.sh:91`, `:98-100`, `:119`: `git grep ...
-      2>/dev/null | head -25 || true` macht einen git-grep-Fehler
-      ununterscheidbar von "kein Treffer". Gemessen: `git grep -nIE '(' HEAD`
-      endet mit Exitcode 128 ("unmatched ( for expression group"), der
-      Treffertext ist leer - der Guard meldete "sauber". Der Kopf (`:10-11`)
-      verspricht das Gegenteil. Dieselbe Form bei `git rev-list ... || neu=""`
-      (`:50`, `:57`): schlaegt die Bereichsbestimmung fehl, wird nichts
-      geprueft. Akzeptanz: Guard mit `LM_HART_RE='('` gegen einen
-      Wegwerf-Remote verweigert den Push.
-- [x] Geschlossen 22.12.2026, bleibt so: ein ganzer Baum kostet 28 ms je
-      Commit und Suche (115 Dateien, gemessen), und der Vollscan findet auch
-      Marker, die erst spaeter in die Liste kamen. Befund war:
-      `tools/public_push_guard.sh:85-91`, `:109`: je Commit der ganze Baum
-      statt des Diffs; Aufwand waechst mit Commits x Dateien.
-- [x] Erledigt 08.12.2026: kein Push ohne `index.html`, `bisher.html` und
-      eine `bewerten-*.html`; Fingerabdruck mit Name+Laenge, Stempel atomar;
-      `baue()` ohne Parameter, Kommentar berichtigt. Test
-      `test_ausliefern.py` 10-11. Erster Lauf nach dem Merge pusht einmal
-      (neues Fingerabdruck-Format).
-      Befund war: `ausliefern.py:204-211`, `:243-256`: `gh-pages` wird mit genau den
-      Seiten neu geschrieben, die in `web/` liegen. Fehlt `web/index.html`
-      (frischer Klon; die Datei ist gitignoriert), wird trotzdem gepusht und
-      die Prognoseseite ist aus dem Netz. Abbruch nur bei ganz leerer Liste.
-- [x] `ausliefern.py:224-228`: der Fingerabdruck hasht nur Inhalte, keine
-      Dateinamen. `:257-258`: der Stempel wird nicht atomar geschrieben.
-- [x] `ausliefern.py:85`, `:315`: Parameter `trocken` von `baue()` ungenutzt,
-      Rueckgabe `prognose` verworfen. `:219` ("Seit der Agent stuendlich
-      laeuft ... 24 Force-Pushs am Tag") ist falsch: der Seiten-Agent laeuft
-      alle 10 Minuten (`betrieb/...seite.plist`, 144 Termine), `:48` sagt es
-      richtig.
-
-### T-0092 Alarmkern: Deckel 320 gegen 200, UTC- gegen Ortsdatum, Dopplungen (21.11.2026) -- **ERLEDIGT 22.12.2026**
-- [x] Erledigt 21.11.2026 (924720a): Rueckfall 200 = Betriebswert,
-      Kommentar mit der Kontingentrechnung; `test_kontingent` prueft
-      Rueckfall gegen `konfig.json`. Befund war:
-      `alarm.py:648-660`: der Kommentar begruendet `PASS2_MAX_ZELLEN = 320`
-      ("ein Deckel unter 320 wuerde schon viele Oktoberlaeufe beschneiden");
-      der Betrieb faehrt seit 13.10. mit `pass2_max_zellen: 200`
-      (`konfig.json:16-17`). Faellt der Schluessel weg, gilt still 320.
-      Entscheidung: Default und Begruendung an 200 angleichen oder den
-      Rueckfall streichen.
-- [x] Erledigt 22.12.2026: die Verlaufszeile traegt den Ortstag wie `laeufe`,
-      Archivname und `nachsenden` (`test_ausfall.py` g). Die Abendliste
-      beginnt weiter am UTC-Tag, weil der Abruf dort beginnt; ein Handlauf
-      zwischen 22 und 24 UTC rechnet deshalb einen Abend weniger voraus.
-      Befund war: `alarm.py:707`, `:1428` (UTC-Datum) gegen `:1071`, `:1495`, `:1517`
-      (Ortsdatum): Abendliste und Verlaufszeile gegen `laeufe` und Archivname.
-      Zwischen 22:00 und 24:00 UTC meinen beide verschiedene Tage; ob ein
-      Lauffenster dort liegen kann, ist nicht gemessen. Einordnung 21.11.
-      (nur aus der Konfig gelesen, nicht im Log gemessen): fuer Berlin liegt
-      kein geplantes Fenster dort (Abendlauf ~3 h vor Sonnenuntergang,
-      Vormittag 09:20 UTC, Nachtlauf nie vor 00 UTC); ein Handlauf kann.
-- [x] Erledigt 22.12.2026 (`test_ausfall.py` h). Befund war:
-      `alarm.py:776-784`: der Wind wird immer geholt und sein Fehlen bricht
-      immer ab, auch bei `advektion: false`.
-- [x] Erledigt 22.12.2026: Sonnenuntergang als Zeitpunkt steht einmal in
-      `sonnen/geometrie.untergang_utc` (Alarm, Erinnerung, Notenabruf), der
-      Alarm liest den Zustand ueber `zustandsdatei.lade`. Bewusst belassen:
-      Faecherpunkte in `alarm.py` (braucht die Koordinaten je Schluessel) und
-      der eigene Schreibweg in `sicherung.py` (kopiert Bytes, Rechte 0600).
-      Befund war: Dopplungen: Faecherpunkte `alarm.py:740-745` und
-      `sonnen/score_niveaus.py:212-217` neben `sonnen/score.py:87-97`;
-      Sonnenuntergang als UTC-Zeitpunkt siebenmal (`alarm.py:733`,
-      `:792-793`, `:1078`, `:1196-1197`, `erinnerung.py:65-66`, `:90-91`,
-      `bewertungen_holen.py:127-128`); Zustand lesen `alarm.py:1297-1300`
-      neben `zustandsdatei.lade`; atomar schreiben `sicherung.py:49-64` ohne
-      Verzeichnis-fsync neben `zustandsdatei.py:33-64`.
-- [x] Erledigt 22.12.2026, Verdacht bestaetigt: mit festem Namen scheitert der
-      erste Schreiber mit FileNotFoundError, sobald ein zweiter dazwischen
-      fertig wird. Jetzt eigener Name je Schreibvorgang
-      (`test_zustandsdatei.py` 1b). Befund war:
-      `zustandsdatei.py:44`: fester tmp-Name; Archiv (`alarm.py:174`) und
-      Blockcache (`:520`) schreiben ohne Sperre - zwei gleichzeitige Laeufe
-      teilen sich die tmp-Datei (Verdacht, nicht reproduziert).
-- [x] Erledigt 22.12.2026. Befund war: Kommentare in `alarm.py`, die dem Code widersprechen: `:6` (Wind "an den
-      Fanpunkten", geholt wird nur die Heimatzelle `:748-777`), `:926`/`:934`
-      ("bester Member", seit T-0064 der Median `:576-588`), `:1412`
-      (`alt = ...` wird nie gelesen); `erinnerung.py:15-16` ("vier Stunden"
-      gegen "fuenfeinhalb" in `alarm.py:1063-1064`), `:35`/`:37` (`urllib.parse`,
-      `date` ungenutzt).
 
 ### T-0093 Seiten: Widersprueche, die eine Entscheidung brauchen (21.11.2026)
 - [ ] `web/bewerten.html:423` zeigt "0 % Wahrscheinlichkeit", die
@@ -867,6 +688,185 @@ Tatsachen. Offen:
 ## Done
 
 Aeltere Done-Eintraege (vor 2026-10-01): `docs/task_done_bis_2026-Q3.md`.
+
+### T-0102 Bilanz rechnen statt ankuendigen (Grundreview G1, 14.12.2026) -- **ERLEDIGT 22.12.2026**
+`skripte/bisher.py:325-333` ist Platzhaltertext. Bilanzseite soll aus Archiv
+und Noten rechnen: Alarme gegen Monatsklimatologie, Notenverteilung je Stufe,
+Rangkorrelation mit Vertrauensband, Zahl der gueltigen Noten.
+- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): Treffer = Note >= 4, "nicht gesehen" (Note 0) zaehlt nicht;
+      Erfolgskriterium neu (steht in STATE.md "Ziel").
+- [x] 22.12.2026: `skripte/bilanz.py` rechnet, `bisher.py` zeigt es ueber den
+      Karten. Prognose eines Abends = letzter Archivlauf vor Sonnenuntergang
+      nach der Advektionskorrektur. Stand der Betriebsdaten 22.12.: 29 gueltige
+      Noten, 10 "nicht gesehen"; 3 Alarme (26.09., 30.09., 18.12.) an 108
+      Abenden gegen 6,3 erwartete (95 %: 2-11), keiner mit Note; 2 Abende mit
+      Note 4 ohne Alarm; Rangkorrelation +0,22 (-0,26 bis +0,62, n = 19).
+      Test `test_bilanz.py` gegen Handrechnung, zehn Negativproben schlagen an.
+
+### T-0103 Alarmabende nicht wegraeumen (Grundreview G4, 14.12.2026) -- **ERLEDIGT 14.12.2026**
+`raeume()` in `alarm.py` loescht unbewertete Abende nach 30 Tagen auch dann,
+wenn sie einen Eintrag in `alarme` haben; die Bilanz zeigt fuer 26.09. und
+30.09. "keine Prognose ... gerechnet" (live nachgeprueft). Keine Entscheidung noetig.
+- [x] `raeume()` behaelt Abende mit Alarm; Test in `test_zustandspflege.py`,
+      Negativprobe (Bedingung entfernt -> 2 FEHL). 14.12.2026.
+- [x] 26.09. und 30.09. aus dem Archiv unter Sperre nachgetragen (14.12.2026,
+      letzter Lauf 14:20 UTC, p = 0,569 wie im Alarmeintrag).
+- [x] 14.12.2026 in main gemergt; Nachtrag geprueft: beide Abende stehen (p = 0,569).
+
+### T-0104 Push am Abend selbst nachholen, Vorab-Push klaeren (Grundreview G5, G3, 14.12.2026) -- **ERLEDIGT 22.12.2026**
+G5: scheitert der Push im Abendlauf, wird der Alarm nicht gebucht, das
+Fenster aber schon - kein Lauf holt ihn am selben Abend nach. G3: ein Push
+bei Vorlauf >= 1 sperrt den Abend fuer jeden spaeteren Push.
+- [x] G5 (14.12.2026): `alarm.nachsenden()` - jeder Leerlauf-Tick ab 07:00
+      Ortszeit sendet einen unbedienten Alarm fuer HEUTE vor Sonnenuntergang
+      nach, ohne Abruf, ueber `sende_einmal`. Das Fenster bleibt gebucht
+      (T-0055). Kein Sofort-Retry im Prozess: ein Timeout kann zugestellt
+      haben. Test `test_alarm_versand.py` Abschnitt 10; Negativproben: Aufruf,
+      Nacht- und Sonnenuntergangs-Riegel schlagen an; die Vorpruefung auf
+      `alarme` bleibt gruen, weil `sende_einmal` unter Sperre dasselbe prueft.
+- [x] G3 ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): Vorab-Push bei Vorlauf >= 1 leise ("Tendenz"),
+      der Lauf am Abend selbst pusht eigenstaendig.
+- [x] G3 (22.12.2026): `alarm.push_art()` - vor dem Tag des Abends hoechstens
+      eine "Tendenz" (ntfy "low", Buchung in `tendenzen`), am Tag selbst der
+      Alarm ("high", `alarme`), unabhaengig von der Tendenz. Entscheidend ist
+      das Ortsdatum des Laufs; auch der Vormittagslauf am selben Tag alarmiert
+      (so am 18.12.). `nachsenden()` verlangt jetzt einen Lauf von heute, sonst
+      haette der 07:20-Tick aus einer Tendenz von gestern einen Alarm gemacht.
+      Seitentext und README nachgezogen; der Text "wie oft er kommt, ist noch
+      nicht gemessen" verweist auf die Bilanz (T-0102). Test
+      `test_alarm_versand.py` Abschnitt 11, sechs Negativproben schlagen an.
+      Der Test stand auf der echten Uhr und waere nach Sonnenuntergang rot
+      geworden; er laeuft jetzt auf 10:00 UTC.
+
+### T-0106 Ballast abwerfen (Grundreview Abschnitt 3, 14.12.2026) -- **ERLEDIGT 22.12.2026**
+- [x] Archiviert (22.12.2026): 24 Analyse-Skripte, vier `sonnen/`-Helfer und
+      ihre Tests liegen in `archiv/` (Uebersicht `archiv/README.md`). Beleg:
+      Importgraph und Namenssuche ueber `betrieb/`, `.github/`, `tools/`,
+      `.claude/`, `web/`, `stil/`, `skripte/`; kein Lauf braucht sie. Alle
+      laden am neuen Ort, die vier Archivtests sind gruen, die Seiten bis auf
+      einen Kommentar bytegleich. `klimatologie.py` bleibt.
+- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): WN3 auf Branch parken (T-0072 ruht, Geldfrage entfaellt).
+- [x] WN3 geparkt (22.12.2026): Leser, Quantil- und Vergleichsskript, der
+      Zweig in `alarm.py` und drei Testdateien liegen vollstaendig auf dem
+      lokalen Branch `park/wn3-2026-12` (Commit `ff010f5`). Im Betrieb bleibt
+      nur der Riegel `schwelle_passt` (Modell und Schwelle muessen
+      zusammenpassen), jetzt geprueft in `test_ausfall.py` Abschnitt f.
+- [x] Nachtlauf gestrichen (22.12.2026), samt `test_nachtlauf.py` und Schalter
+      `nachtlauf`. Der Vormittagslauf springt auch in der Winterpause ein, wenn
+      der Abendlauf des Vortags ausfiel; damit bleibt kein Ausfalltag laenger
+      als bis 09:20 UTC ohne Zahlen.
+- [x] Rueckschau-Modus in `seite.py` gestrichen, `fan_setzen` auf den Riegel
+      gekuerzt (22.12.2026).
+- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): Vormittagslauf im Winter aussetzen.
+- [x] 22.12.2026 umgesetzt: `lauf_morgens_pause_monate` = November bis Januar.
+      Das vorgesehene Kriterium traegt nicht: der Vormittagslauf rechnet in
+      JEDEM Monat auf dem 18z des Vortags (93 von 97 Laeufen). Genommen ist der
+      Abstand zum Abendlauf, im ganzen Monat hoechstens 4 h (Nov-Jan 2,5-3,5 h;
+      Feb und Okt bis 4,4 h). Preis: ein Alarm kommt dann erst rund 2,5 h vor
+      Sonnenuntergang statt 5,5 h (so am 18.12.). Test `test_lauffenster.py`
+      Abschnitt 2 und 8.
+
+### T-0100 Nachtlauf teilt nie den Cache mit dem Vormittagslauf (14.12.2026) -- **ERLEDIGT 22.12.2026** (Nachtlauf gestrichen, T-0106)
+Aus T-0088 (Nachzaehlung zu T-0087). 09.10.-14.12.: 18z des Vortags erst ab
+04:20 Ortszeit (62 von 62 Tagen), die zwei Nachtlaeufe (11.10., 25.11.)
+hatten 0 Orte aus dem Blockcache. Vorlage: `docs/entscheidungen-2026-12-14.md`
+Nr. 2, Empfehlung B (so lassen; A = Nachtfenster ab 05:20).
+- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): B (so lassen). Fuer den Nachtlauf gilt T-0106.
+
+### T-0107 Kleinbefunde aus dem Grundreview (G6-G9, 14.12.2026) -- **ERLEDIGT 22.12.2026**
+- [x] G6 `bewertungen_holen.py`: Netzfehler gibt eine Logzeile und Exit 0, die
+      Noten der uebrigen Orte kommen an. HTTP-Fehler von ntfy (z. B. 403)
+      ebenfalls eine Zeile, aber Exit 1: das ist kein Netzausfall.
+- [x] G7 `stufen.stufe_eintrag`: `p >= p*` heisst "selten", auch ohne Memberanteil.
+- [x] G8 README-Stand und `_hinweis_lauf_morgens`: der Vormittagslauf ist ein
+      eigener voller Abruf (93 von 97 auf dem 18z des Vortags, in jedem Monat).
+- [x] G9 toter Vortagszweig in `erinnerung.py` entfernt.
+
+### T-0091 Push-Pfad: Guard laesst bei technischem Fehler durch, Auslieferung ohne Prognoseseite (21.11.2026) -- **ERLEDIGT 22.12.2026**
+- [x] Erledigt 21.11.2026 (e2deb7b): der Guard verweigert, sobald eine
+      Pruefung technisch scheitert (grep/git grep >= 2, rev-list, log,
+      ls-tree, diff-tree); Test `skripte/test_push_guard.py` gegen einen
+      Wegwerf-Remote, gegen den alten Guard 5 von 8 Faellen rot.
+      Befund war: `tools/public_push_guard.sh:91`, `:98-100`, `:119`: `git grep ...
+      2>/dev/null | head -25 || true` macht einen git-grep-Fehler
+      ununterscheidbar von "kein Treffer". Gemessen: `git grep -nIE '(' HEAD`
+      endet mit Exitcode 128 ("unmatched ( for expression group"), der
+      Treffertext ist leer - der Guard meldete "sauber". Der Kopf (`:10-11`)
+      verspricht das Gegenteil. Dieselbe Form bei `git rev-list ... || neu=""`
+      (`:50`, `:57`): schlaegt die Bereichsbestimmung fehl, wird nichts
+      geprueft. Akzeptanz: Guard mit `LM_HART_RE='('` gegen einen
+      Wegwerf-Remote verweigert den Push.
+- [x] Geschlossen 22.12.2026, bleibt so: ein ganzer Baum kostet 28 ms je
+      Commit und Suche (115 Dateien, gemessen), und der Vollscan findet auch
+      Marker, die erst spaeter in die Liste kamen. Befund war:
+      `tools/public_push_guard.sh:85-91`, `:109`: je Commit der ganze Baum
+      statt des Diffs; Aufwand waechst mit Commits x Dateien.
+- [x] Erledigt 08.12.2026: kein Push ohne `index.html`, `bisher.html` und
+      eine `bewerten-*.html`; Fingerabdruck mit Name+Laenge, Stempel atomar;
+      `baue()` ohne Parameter, Kommentar berichtigt. Test
+      `test_ausliefern.py` 10-11. Erster Lauf nach dem Merge pusht einmal
+      (neues Fingerabdruck-Format).
+      Befund war: `ausliefern.py:204-211`, `:243-256`: `gh-pages` wird mit genau den
+      Seiten neu geschrieben, die in `web/` liegen. Fehlt `web/index.html`
+      (frischer Klon; die Datei ist gitignoriert), wird trotzdem gepusht und
+      die Prognoseseite ist aus dem Netz. Abbruch nur bei ganz leerer Liste.
+- [x] `ausliefern.py:224-228`: der Fingerabdruck hasht nur Inhalte, keine
+      Dateinamen. `:257-258`: der Stempel wird nicht atomar geschrieben.
+- [x] `ausliefern.py:85`, `:315`: Parameter `trocken` von `baue()` ungenutzt,
+      Rueckgabe `prognose` verworfen. `:219` ("Seit der Agent stuendlich
+      laeuft ... 24 Force-Pushs am Tag") ist falsch: der Seiten-Agent laeuft
+      alle 10 Minuten (`betrieb/...seite.plist`, 144 Termine), `:48` sagt es
+      richtig.
+
+### T-0092 Alarmkern: Deckel 320 gegen 200, UTC- gegen Ortsdatum, Dopplungen (21.11.2026) -- **ERLEDIGT 22.12.2026**
+- [x] Erledigt 21.11.2026 (924720a): Rueckfall 200 = Betriebswert,
+      Kommentar mit der Kontingentrechnung; `test_kontingent` prueft
+      Rueckfall gegen `konfig.json`. Befund war:
+      `alarm.py:648-660`: der Kommentar begruendet `PASS2_MAX_ZELLEN = 320`
+      ("ein Deckel unter 320 wuerde schon viele Oktoberlaeufe beschneiden");
+      der Betrieb faehrt seit 13.10. mit `pass2_max_zellen: 200`
+      (`konfig.json:16-17`). Faellt der Schluessel weg, gilt still 320.
+      Entscheidung: Default und Begruendung an 200 angleichen oder den
+      Rueckfall streichen.
+- [x] Erledigt 22.12.2026: die Verlaufszeile traegt den Ortstag wie `laeufe`,
+      Archivname und `nachsenden` (`test_ausfall.py` g). Die Abendliste
+      beginnt weiter am UTC-Tag, weil der Abruf dort beginnt; ein Handlauf
+      zwischen 22 und 24 UTC rechnet deshalb einen Abend weniger voraus.
+      Befund war: `alarm.py:707`, `:1428` (UTC-Datum) gegen `:1071`, `:1495`, `:1517`
+      (Ortsdatum): Abendliste und Verlaufszeile gegen `laeufe` und Archivname.
+      Zwischen 22:00 und 24:00 UTC meinen beide verschiedene Tage; ob ein
+      Lauffenster dort liegen kann, ist nicht gemessen. Einordnung 21.11.
+      (nur aus der Konfig gelesen, nicht im Log gemessen): fuer Berlin liegt
+      kein geplantes Fenster dort (Abendlauf ~3 h vor Sonnenuntergang,
+      Vormittag 09:20 UTC, Nachtlauf nie vor 00 UTC); ein Handlauf kann.
+- [x] Erledigt 22.12.2026 (`test_ausfall.py` h). Befund war:
+      `alarm.py:776-784`: der Wind wird immer geholt und sein Fehlen bricht
+      immer ab, auch bei `advektion: false`.
+- [x] Erledigt 22.12.2026: Sonnenuntergang als Zeitpunkt steht einmal in
+      `sonnen/geometrie.untergang_utc` (Alarm, Erinnerung, Notenabruf), der
+      Alarm liest den Zustand ueber `zustandsdatei.lade`. Bewusst belassen:
+      Faecherpunkte in `alarm.py` (braucht die Koordinaten je Schluessel) und
+      der eigene Schreibweg in `sicherung.py` (kopiert Bytes, Rechte 0600).
+      Befund war: Dopplungen: Faecherpunkte `alarm.py:740-745` und
+      `sonnen/score_niveaus.py:212-217` neben `sonnen/score.py:87-97`;
+      Sonnenuntergang als UTC-Zeitpunkt siebenmal (`alarm.py:733`,
+      `:792-793`, `:1078`, `:1196-1197`, `erinnerung.py:65-66`, `:90-91`,
+      `bewertungen_holen.py:127-128`); Zustand lesen `alarm.py:1297-1300`
+      neben `zustandsdatei.lade`; atomar schreiben `sicherung.py:49-64` ohne
+      Verzeichnis-fsync neben `zustandsdatei.py:33-64`.
+- [x] Erledigt 22.12.2026, Verdacht bestaetigt: mit festem Namen scheitert der
+      erste Schreiber mit FileNotFoundError, sobald ein zweiter dazwischen
+      fertig wird. Jetzt eigener Name je Schreibvorgang
+      (`test_zustandsdatei.py` 1b). Befund war:
+      `zustandsdatei.py:44`: fester tmp-Name; Archiv (`alarm.py:174`) und
+      Blockcache (`:520`) schreiben ohne Sperre - zwei gleichzeitige Laeufe
+      teilen sich die tmp-Datei (Verdacht, nicht reproduziert).
+- [x] Erledigt 22.12.2026. Befund war: Kommentare in `alarm.py`, die dem Code widersprechen: `:6` (Wind "an den
+      Fanpunkten", geholt wird nur die Heimatzelle `:748-777`), `:926`/`:934`
+      ("bester Member", seit T-0064 der Median `:576-588`), `:1412`
+      (`alt = ...` wird nie gelesen); `erinnerung.py:15-16` ("vier Stunden"
+      gegen "fuenfeinhalb" in `alarm.py:1063-1064`), `:35`/`:37` (`urllib.parse`,
+      `date` ungenutzt).
 
 ### T-0099 Tippziele der Abendachse: 44 px gegen elf Spalten (14.12.2026) -- **ERLEDIGT 14.12.2026**
 Aus T-0088 (Rest von T-0080, uiux#13). Elf Abende auf 339 px ergeben 31 px

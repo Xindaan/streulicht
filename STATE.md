@@ -1,6 +1,6 @@
 # STATE
 
-Stand 14.12.2026. Langtext bis 13.10.: `docs/state_archiv_2026-10-21.md` (wortgleich).
+Stand 22.12.2026. Langtext bis 13.10.: `docs/state_archiv_2026-10-21.md` (wortgleich).
 
 ## Ziel
 
@@ -19,38 +19,41 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
 - Betrieb: vier launchd-Agenten (alarm, bewertung, erinnerung, seite;
   `betrieb/*.plist`, Interpreter `.venv/bin/python3`) plus GitHub-Action
   `.github/workflows/waechter.yml` (alle 6 h). Modell `ecmwf_ifs025`.
-  09.10.-13.12.: 64 von 66 Tagen mit Lauf, seit ~02.12. keine Kontingentabbrueche.
-- Pruefung: `.claude/skills/verify` (ein Befehl, ~30 s, ohne Netz, ohne Push).
-  Teststand 14.12.: 983 Python-Pruefungen in 33 Dateien + 64 JS gruen.
-- Grundreview 14.12. (`docs/grundreview_2026-12-14.md`): Betrieb stabil, aber
-  die Bilanz misst nichts, Noten versiegt (Nov 1, Dez 0), beide Alarmabende
-  unbewertet; zwei Fehler (G4 Bilanz, G5 Push am Abend) -> T-0102 bis T-0107.
-- 14.12. in main gemergt, 15.12. gepusht: T-0088, Grundreview, Entscheidungen,
-  T-0103 (Alarmabende bleiben), T-0104 G5 (Nachsenden), T-0099. Die Agenten
-  laufen ab jetzt damit.
+- Pruefung: `.claude/skills/verify` (ein Befehl, ~40 s, ohne Netz, ohne Push).
+  Teststand 22.12.: 871 Python-Pruefungen in 28 Dateien + 64 JS gruen.
+- Grundreview 14.12. umgesetzt (T-0100, T-0102 bis T-0107): Bilanzseite rechnet,
+  Alarm hoerbar erst am Tag selbst (davor leise Tendenz), Noten an auffaelligen
+  Abenden immer erfragt, Nachtlauf weg, Vormittagslauf ruht November bis Januar.
+- Bilanz (22.12.): 29 gueltige Noten; 3 Alarme an 108 Abenden gegen 6,3
+  erwartete (95 %: 2 bis 11), keiner davon benotet; Rangkorrelation +0,22
+  (-0,26 bis +0,62, n = 19).
+- Analyse-Skripte liegen in `archiv/`, WeatherNext 3 auf dem lokalen Branch
+  `park/wn3-2026-12`.
 - Repo ist PUBLIC, pre-push-Guard aktiv (`tools/install_push_guard.sh`).
 
 ## Live-Risiken / Stolpersteine
 
 - Kontingent: zwei volle Laeufe liegen knapp unter dem Tageslimit 10.000;
   Gardena teilt die IP. Jeder Zusatzabruf muss in diese Bilanz.
-- Noten versiegt (Nov 1, Dez 0), obwohl die Erinnerung ankommt: ohne Noten
-  ist das Erfolgskriterium nicht erreichbar (T-0105).
-- WN3 wird geparkt (T-0106); bis dahin bleibt der Riegel in `alarm.py`
-  (`schwelle_score_modell`) die Sperre gegen ein versehentliches Umschalten.
+- Ohne Noten an Alarmabenden bleibt die Trefferquote leer.
+- November bis Januar laeuft nur der Abendlauf: ein Alarm kommt dann erst rund
+  2,5 h vor Sonnenuntergang.
+- Modellwechsel nur zusammen mit `schwelle_score_modell`, sonst bricht der Lauf ab.
 
 ## Bei Dir
 
-- Noten abgeben, vor allem an Abenden mit "auffaellig"/"selten" (Erfolgskriterium).
-- Offen wie bisher: `gardena-wetter` in Historie/TASK/Review-Doku (T-0089);
+- Noten abgeben, vor allem an Abenden mit "auffaellig"/"selten".
+- Zwei Vorlagen in `docs/entscheidungen-2026-12-22.md`: Erfolgskriterium
+  gegen Fragelast (T-0105), Pausenmonate des Vormittagslaufs (T-0106).
+- `gardena-wetter` in Historie/TASK/Review-Doku (T-0089);
   Repo-Secret `NTFY_WAECHTER` (T-0075); Topic `ntfy_erinnerung` (T-0077,
   Erinnerung laeuft ueber das oeffentliche Topic); `sicherung_ordner` (T-0081).
 
 ## Next actions
 
-1. T-0102: Bilanz rechnen (Treffer = Note >= 4, Kriterium steht oben).
-2. T-0105: Noten an auffaelligen/seltenen Abenden mit normaler Prioritaet erfragen.
-3. T-0104 G3: Vorab-Push leise, der Abendlauf pusht eigenstaendig.
+1. T-0105: Antwort zu Vorlage 1 eintragen, Kriterium oben anpassen.
+2. T-0093: Widersprueche der Seiten als Vorlage aufbereiten.
+3. T-0095: getrackter Testdatensatz, damit die Tests ohne Betriebsdaten laufen.
 
 ## Termine
 
@@ -60,9 +63,9 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
 
 ## Letzte Done
 
-- 14.12.2026 T-0104 G5: Leerlauf-Tick sendet gescheiterten Push fuer heute nach.
-- 14.12.2026 T-0103: `raeume()` behaelt Alarmabende; 26.09./30.09. nachgetragen.
-- 14.12.2026 T-0099: Ausnahme Tippziele (>= 24 px) mit Breitentest.
-- 14.12.2026 Grundreview + Entscheidungen: T-0102 bis T-0107, Erfolgskriterium neu.
-- 14.12.2026 T-0088: Note 18.08. -> 17.08. umgebucht; Vorlagen T-0099, T-0100.
+- 22.12.2026 T-0091/T-0092: Lauftag in Ortszeit, eigene tmp-Datei je Schreiber.
+- 22.12.2026 T-0100/T-0106: Nachtlauf weg, Winterpause, WN3 geparkt, `archiv/`.
+- 22.12.2026 T-0107: Netzfehler im Notenabruf leise, p vor Rang.
+- 22.12.2026 T-0105: auffaellige Abende immer und hoerbar erfragen.
+- 22.12.2026 T-0102/T-0104: Bilanz rechnet; Tendenz leise, Alarm am Tag.
 <!-- snapshot-ende -->
