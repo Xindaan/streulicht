@@ -1,4 +1,4 @@
-"""Die Bilanzseite: was bisher gemessen ist - und was noch nicht.
+"""Die Bilanzseite: Kennzahlen, und darunter jeder bewertete oder gemeldete Abend.
 
 WARUM SIE "BISHER" HEISST UND NICHT "RUECKSCHAU".  Der Entwurf nennt sie
 Rueckschau; der Name ist aber schon vergeben.  `skripte/rueckschau.py`
@@ -8,12 +8,10 @@ meinen Bewertungen).  Zwei Dinge im selben Projekt gleich zu nennen ist
 genau der Weg, auf dem am 15.08.2026 beinahe die falsche Datei
 veroeffentlicht worden waere.  Also: Diagnose = Rueckschau, Produkt = Bisher.
 
-WAS SIE LEISTEN SOLL.  Nicht: eine Trefferquote behaupten, die es noch nicht
-gibt.  Sondern: zeigen, was da ist (die bisherigen Bewertungen), und
-benennen, was fehlt, warum es fehlt und wann es kommt.  Ein leerer Zustand
-mit Platzhaltern waere eine Behauptung ueber die Zukunft; ein Absatz, der
-sagt "die Alarmrate ist unbekannt, nicht 18,5 pro Jahr", ist eine Messung
-ueber die Gegenwart.
+WAS SIE LEISTET (T-0102).  Sie rechnet die Kennzahlen aus Noten, Alarmen und
+Tagesarchiv (skripte/bilanz.py, dort stehen die Festlegungen) und zeigt jede
+mit ihrem Nenner und ihrer Unsicherheit.  Wo Faelle fehlen, steht das da -
+nie eine Quote ohne Abende dahinter.
 
 Lauf:  .venv/bin/python3 skripte/bisher.py
 """
@@ -22,9 +20,11 @@ import json
 import os
 import sys
 from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import bilanz  # noqa: E402
 import tokens  # noqa: E402
 import stufen  # noqa: E402
 from seite import MONAT, WOCHENTAG  # noqa: E402
@@ -241,6 +241,102 @@ def karte(e):
             % (e["kopf"], zahl, balken, e["zeile"]))
 
 
+def _zahl(x, stellen=1):
+    return (("%." + str(stellen) + "f") % x).replace(".", ",")
+
+
+def _rho(x):
+    """Mit Vorzeichen und echtem Minus; was auf 0,00 rundet, hat keins."""
+    t = _zahl(abs(x), 2)
+    return t if t == "0,00" else ("+" if x > 0 else "&minus;") + t
+
+
+def _mehrzahl(n, eins, viele):
+    return "%d %s" % (n, eins if n == 1 else viele)
+
+
+def _kennzahl(name, wert, dazu, offen=False):
+    return ('<div><dt>%s</dt><dd class="wert %s">%s</dd>'
+            '<dd class="dazu">%s</dd></div>'
+            % (name, "offen" if offen else "zahl", wert, dazu))
+
+
+def bilanz_html(b):
+    """Der Kennzahlenblock aus `bilanz.rechne` (T-0102).
+
+    Jede Zahl steht mit Nenner und Unsicherheit.  Fehlen die Faelle, steht
+    statt der Zahl "noch offen" und warum.
+    """
+    seit = "%02d.%02d.%d" % (ADVEKTIONSFIX.day, ADVEKTIONSFIX.month,
+                             ADVEKTIONSFIX.year)
+    zeilen = [_kennzahl(
+        "Gesehene, bewertete Abende", b["noten"],
+        "Note 1 bis 5. Dazu %s &bdquo;nicht gesehen&ldquo;, das z&auml;hlt "
+        "nirgends mit." % _mehrzahl(b["nicht_gesehen"], "Antwort", "Antworten"))]
+
+    treffer = "Ein Treffer ist ein Alarmabend mit Note 4 oder 5."
+    abende = _mehrzahl(b["alarme"], "Alarmabend", "Alarmabende")
+    if b["trefferband"]:
+        u, o = b["trefferband"]
+        zeilen.append(_kennzahl(
+            "Trefferquote der Alarme",
+            "%d&nbsp;%%" % round(100 * b["treffer"] / b["alarm_noten"]),
+            "%s %d von %d bewerteten, 95-%%-Bereich %d bis %d&nbsp;%%. Bisher %s."
+            % (treffer, b["treffer"], b["alarm_noten"], round(100 * u),
+               round(100 * o), abende)))
+    else:
+        zeilen.append(_kennzahl(
+            "Trefferquote der Alarme", "noch offen",
+            "%s %s" % (treffer, "Noch kein Alarm." if not b["alarme"]
+                       else "Bisher %s, davon keiner mit Note." % abende), True))
+
+    if b["erwartet"] is None:
+        zeilen.append(_kennzahl(
+            "Alarme", b["alarme"], "Kein Vergleich mit der Klimatologie: es "
+            "fehlen archivierte Prognosen."))
+    else:
+        zeilen.append(_kennzahl(
+            "Alarme", b["alarme_dabei"],
+            "An %s mit Prognose seit dem %s. Nach den Monaten der Jahre 2022 "
+            "bis 2025 w&auml;ren %s zu erwarten, 95-%%-Bereich %d bis %d "
+            "(voneinander unabh&auml;ngige Abende angenommen)."
+            % (_mehrzahl(b["abende"], "Abend", "Abenden"), seit,
+               _zahl(b["erwartet"]), *b["erwartet_band"])))
+
+    zeilen.append(_kennzahl(
+        "Gute Abende ohne Alarm", b["verpasst"],
+        "Note 4 oder 5, aber kein Alarm, seit dem %s." % seit))
+
+    if b["rang"]:
+        rho, u, o = b["rang"]
+        urteil = (" Der Bereich enth&auml;lt 0: ein Zusammenhang ist weder "
+                  "belegt noch widerlegt." if u <= 0 <= o else "")
+        zeilen.append(_kennzahl(
+            "Rangkorrelation Prognose und Note", _rho(rho),
+            "+1 hei&szlig;t gleiche Reihenfolge, 0 kein Zusammenhang. %d Abende, "
+            "95-%%-Bereich %s bis %s.%s" % (b["paare"], _rho(u), _rho(o), urteil)))
+    else:
+        zeilen.append(_kennzahl(
+            "Rangkorrelation Prognose und Note", "noch offen",
+            "Bisher %s mit Prognose und Note, das reicht nicht f&uuml;r eine Zahl."
+            % _mehrzahl(b["paare"], "Abend", "Abende"), True))
+
+    namen = {"selten": "selten", "auffaellig": "auff&auml;llig",
+             "unauffaellig": "unauff&auml;llig"}
+    tabelle = "".join(
+        '<tr><th scope="row">%s</th>%s</tr>'
+        % (namen[s], "".join("<td>%d</td>" % n for n in b["je_stufe"][s]))
+        for s in bilanz.STUFEN)
+    return ('<section class="bilanz"><p class="etikett">Bilanz</p>'
+            '<dl class="zahlen">%s</dl><table class="stufen">'
+            '<caption>Wie oft jede Note (1 bis 5) vergeben wurde, je Stufe der '
+            'letzten Prognose vor dem Abend, seit dem %s</caption><thead><tr><th scope="col">Stufe</th>%s</tr></thead>'
+            '<tbody>%s</tbody></table></section>'
+            % ("".join(zeilen), seit,
+               "".join('<th scope="col" aria-label="Note %d">%d</th>' % (n, n)
+                       for n in range(1, 6)), tabelle))
+
+
 VORLAGE = """<!doctype html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
@@ -283,14 +379,27 @@ body{margin:0;background:var(--papier);color:var(--tinte);
 .leer{margin:14px 0 0;padding:16px;background:var(--karte);
  border-radius:var(--radius-karte);color:var(--tinte2);font-size:14px;
  line-height:1.55}
-.abschnitt{margin-top:22px}
-.abschnitt p{margin:6px 0 0;color:var(--tinte2);font-size:14px;
+.bilanz{margin:0 0 30px}
+.zahlen{margin:14px 0 0;padding:4px 16px;background:var(--karte);
+ border:1px solid var(--achse);border-radius:var(--radius-karte)}
+.zahlen div{display:grid;grid-template-columns:1fr auto;gap:6px 16px;
+ align-items:baseline;padding:14px 0}
+.zahlen div+div{border-top:1px solid var(--achse)}
+.zahlen dt{font-size:15px;font-weight:700}
+.zahlen .wert{margin:0;white-space:nowrap}
+.zahlen .wert.zahl{font-size:22px;font-weight:800;color:var(--akzent-tinte);
+ letter-spacing:var(--sperrung-enger)}
+.zahlen .wert.offen{font-size:13px;font-weight:400;color:var(--gedaempft)}
+.zahlen .dazu{grid-column:1/-1;margin:0;color:var(--gedaempft);font-size:13px;
  line-height:1.55;text-wrap:pretty}
-.kasten{margin-top:14px;padding:14px 16px;background:var(--karte);
- border-radius:var(--radius-kachel);color:var(--gedaempft);font-size:13px;
- line-height:1.55;text-wrap:pretty}
-.schluss{margin-top:22px;color:var(--gedaempft);font-size:13px;
+.stufen{width:100%;margin-top:14px;border-collapse:collapse;font-size:13px;
+ color:var(--tinte2)}
+.stufen caption{padding-bottom:8px;text-align:left;color:var(--gedaempft);
  line-height:1.55}
+.stufen th{font-weight:700;text-align:right}
+.stufen th:first-child{text-align:left}
+.stufen td{text-align:right}
+.stufen th,.stufen td{padding:8px 4px;border-top:1px solid var(--achse)}
 .zurueck{display:flex;align-items:center;justify-content:center;
  margin-top:26px;min-height:var(--tastflaeche);padding:0 18px;
  border-radius:var(--radius-pille);background:var(--akzent-flaeche);
@@ -320,17 +429,9 @@ body{margin:0;background:var(--papier);color:var(--tinte);
 <p class="marke-wort">Bisher</p>
 <span class="ortspille">__ORT__</span></div></header>
 <main class="inhalt">
+__BILANZ__
 <p class="etikett">__KORPUS__</p>
 __KARTEN__
-<section class="abschnitt"><p class="etikett">Was hier sp&auml;ter steht</p>
-<p>Trefferquote, Alarmrate und die Schwelle, gegen die beide gemessen werden.
-Alle drei brauchen Abende, die es noch nicht gibt.</p>
-<div class="kasten">Die Schwelle stammt aus Analysefeldern, der Alarm rechnet
-auf Ensemble-Membern. Ob dieselbe Schwelle dieselbe Rate ergibt, ist nie
-gemessen worden &mdash; der Livegang ist die Messung. Nach sechs bis acht
-Wochen wird sie nachgezogen.</div>
-<p class="schluss">Bis dahin gilt die Alarmrate als unbekannt, nicht als 18,5
-pro Jahr.</p></section>
 <a class="zurueck" href="index.html">Prognose der n&auml;chsten Abende</a>
 </main></div></body></html>"""
 
@@ -346,12 +447,14 @@ def main():
     ort = next((o for o in kfg["orte"] if o["name"] == a.ort), None)
     anzeige = (ort or {}).get("anzeige", a.ort.capitalize())
 
-    alle = stufen.klima_sortiert(BASIS)
-    if alle is None:
+    klima = stufen.klima_laden(BASIS)
+    if klima is None:
         raise SystemExit("daten/%s fehlt" % stufen.KLIMA_DATEI)
+    alle = stufen.klima_sortiert(BASIS)
+    heute = datetime.now(ZoneInfo((ort or {}).get("zeitzone", "UTC"))).date()
 
     zustand = ort_zustand_laden(a.ort)
-    liste = eintraege(a.ort, alle, zustand,
+    liste = eintraege(a.ort, alle, zustand, heute,
                       schwelle_p=kfg["schwelle_wahrscheinlichkeit"])
     n = len(liste)
     korpus = kopfzeile(liste, len(zustand.get("erinnerungen") or {}),
@@ -364,7 +467,14 @@ def main():
                   'hast. Die erste Aufforderung kommt abends nach '
                   'Sonnenuntergang.</div>')
 
+    zahlen = bilanz.rechne(
+        zustand,
+        bilanz.letzte_prognosen(os.path.join(BASIS, "daten", "archiv", a.ort),
+                                ADVEKTIONSFIX),
+        klima, kfg["schwelle_wahrscheinlichkeit"], heute)
+
     html = (VORLAGE.replace("__TOKENS__", tokens.quelltext())
+            .replace("__BILANZ__", bilanz_html(zahlen))
             .replace("__KORPUS__", korpus)
             .replace("__KARTEN__", karten)
             .replace("__ORT__", anzeige))

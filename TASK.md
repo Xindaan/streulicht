@@ -163,13 +163,19 @@ stehen im Backlog-Block T-0072.
 
 ## Next
 
-### T-0102 Bilanz rechnen statt ankuendigen (Grundreview G1, 14.12.2026)
+### T-0102 Bilanz rechnen statt ankuendigen (Grundreview G1, 14.12.2026) -- **ERLEDIGT 22.12.2026**
 `skripte/bisher.py:325-333` ist Platzhaltertext. Bilanzseite soll aus Archiv
 und Noten rechnen: Alarme gegen Monatsklimatologie, Notenverteilung je Stufe,
 Rangkorrelation mit Vertrauensband, Zahl der gueltigen Noten.
 - [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): Treffer = Note >= 4, "nicht gesehen" (Note 0) zaehlt nicht;
       Erfolgskriterium neu (steht in STATE.md "Ziel").
-- [ ] Umsetzen mit Test und Negativprobe.
+- [x] 22.12.2026: `skripte/bilanz.py` rechnet, `bisher.py` zeigt es ueber den
+      Karten. Prognose eines Abends = letzter Archivlauf vor Sonnenuntergang
+      nach der Advektionskorrektur. Stand der Betriebsdaten 22.12.: 29 gueltige
+      Noten, 10 "nicht gesehen"; 3 Alarme (26.09., 30.09., 18.12.) an 108
+      Abenden gegen 6,3 erwartete (95 %: 2-11), keiner mit Note; 2 Abende mit
+      Note 4 ohne Alarm; Rangkorrelation +0,22 (-0,26 bis +0,62, n = 19).
+      Test `test_bilanz.py` gegen Handrechnung, zehn Negativproben schlagen an.
 
 ### T-0103 Alarmabende nicht wegraeumen (Grundreview G4, 14.12.2026) -- **ERLEDIGT 14.12.2026**
 `raeume()` in `alarm.py` loescht unbewertete Abende nach 30 Tagen auch dann,

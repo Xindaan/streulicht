@@ -58,13 +58,19 @@ RANG_AUFFAELLIG_ALT = 0.80
 KLIMA_DATEI = "score_berlin_g0.5_2022_2025.json"
 
 
-def klima_sortiert(basis):
-    """Die Scores der Klimatologie, aufsteigend; None, wenn die Datei fehlt."""
+def klima_laden(basis):
+    """Die Klimatologie {Datum: {"s": Score, ...}}; None, wenn die Datei fehlt."""
     pfad = os.path.join(basis, "daten", KLIMA_DATEI)
     if not os.path.exists(pfad):
         return None
     with open(pfad) as f:
-        return sorted(v["s"] for v in json.load(f).values())
+        return json.load(f)
+
+
+def klima_sortiert(basis):
+    """Die Scores der Klimatologie, aufsteigend; None, wenn die Datei fehlt."""
+    klima = klima_laden(basis)
+    return None if klima is None else sorted(v["s"] for v in klima.values())
 
 
 def schwelle_p(basis):

@@ -134,8 +134,16 @@ Zonen, Vertikalschnitt, Faecherkarte von oben — und ein Absatz, der sagt, **ob
 ein Push kommt**. Das war vorher nirgends zu lesen, obwohl "keiner reisst die
 Schwelle" der haeufigste Fall ist.
 
-`bisher.html` ist die Bilanz: die bisherigen Bewertungen und eine ehrliche
-Auskunft darueber, was noch fehlt. Die Kopfzeile nennt den Nenner ("27
+`bisher.html` ist die Bilanz. Oben stehen die Kennzahlen, bei jedem Seitenbau
+aus Noten, Alarmen und Tagesarchiv gerechnet (`skripte/bilanz.py`, T-0102):
+gesehene, bewertete Abende; Trefferquote der Alarme (Treffer = Note >= 4,
+"nicht gesehen" zaehlt nicht) mit Wilson-Intervall; Zahl der Alarme gegen die
+Erwartung aus der Monatsklimatologie 2022-2025; gute Abende ohne Alarm;
+Rangkorrelation zwischen Prognose und Note mit 95-%-Bereich; Noten je Stufe.
+Als Prognose eines Abends gilt der letzte Lauf vor Sonnenuntergang, gerechnet
+nach der Advektionskorrektur. Ohne Faelle steht "noch offen", nie eine Quote.
+
+Darunter steht je Abend eine Karte. Die Kopfzeile nennt den Nenner ("27
 Bewertungen von 53 Aufforderungen"), Alarmabende ohne Note stehen als eigene
 Karten da, und bei "vorhergesagt" steht das Laufdatum, wenn der Lauf nicht am
 Abend selbst war. Laeufe vor der Advektionskorrektur (04.09.2026, 16:50
@@ -639,8 +647,9 @@ gegen 0.504, bei den Ausloesungen 8 gegen 2).  Ob dieselbe Schwelle dieselbe
 Rate ergibt, ist **nie gemessen worden** und vorab auch nicht messbar - es
 gibt kein Ensemble-Archiv.  Der Livegang ist die Messung: das Tagesarchiv
 (`daten/archiv/`, geschrieben von `alarm.py`, `schreibe_archiv()`) ab Tag 1,
-nach 6-8 Wochen s\* und p\* nachziehen.  Bis dahin gilt die Alarmrate
-als unbekannt, nicht als 18.5 pro Jahr.
+s\* und p\* werden im Fruehjahr 2027 daran nachgezogen (T-0020).  Bis dahin
+zeigt die Bilanzseite die Zahl der Alarme gegen die Erwartung aus der
+Klimatologie, mit 95-%-Bereich.
 
 **Kontingent beachten.** Open-Meteo drosselt minuetlich (600), stuendlich
 (5000) und taeglich (10000). Die **historischen** Endpunkte (`archive-api`,
@@ -773,6 +782,7 @@ Holt `curl` die Seite gar nicht, liegt es an GitHub Pages.
 | `skripte/bewertungsseite.py` | erzeugt `web/bewerten-<ort>.html` je Ort |
 | `skripte/seite.py` | erzeugt die Prognoseseite `web/index.html` |
 | `skripte/bisher.py` | erzeugt die Bilanzseite `web/bisher.html` |
+| `skripte/bilanz.py` | Kennzahlen der Bilanzseite: Trefferquote, Alarmrate, Rangkorrelation (T-0102) |
 | `skripte/schnitt.py` | Vertikalschnitt als SVG (`schnitt_neu` fuer die Seite) |
 | `skripte/faecher.py` | Faecherkarte von oben als SVG (Ausschnitt richtet sich nach dem Azimut) |
 | `skripte/band.py` | Himmelsband: Lichteindruck als Farbverlauf |
@@ -854,6 +864,7 @@ Einzeln:
 .venv/bin/python3 skripte/test_netz.py              # Netzwartefrist an der Wanduhr (T-0079)
 .venv/bin/python3 skripte/test_ui_paket.py          # Bilanz, Hash, Tastatur, Faecher ganzjaehrig (T-0080, braucht node)
 .venv/bin/python3 skripte/test_bewertungen_holen.py # ntfy-Parser und vier Eingangswaechter (T-0079)
+.venv/bin/python3 skripte/test_bilanz.py           # Kennzahlen der Bilanzseite gegen Handrechnung (T-0102)
 .venv/bin/python3 skripte/test_stufen.py           # Stufe nach Modelllaeufen, eine Regel fuer alle Seiten (T-0084)
 .venv/bin/python3 skripte/test_syntax.py           # keine ungueltige Escape-Sequenz in sonnen/ und skripte/ (T-0078)
 node   skripte/test_bewertungsseite.js   # Warteschlange und Freilegung
