@@ -19,7 +19,7 @@ jede Nutzung freigegeben; wir fragen ausschliesslich Vergangenes ab.
 
 ZUGANG.  Consumer Key und Secret aus konfig_geheim.json (gitignoriert).
 Kein `eumdac` noetig - die API ist gewoehnliches HTTP, und der GRIB2-Leser
-steht in sonnen/grib2.py.
+steht in archiv/grib2.py.
 
 WARUM NICHT DER ALARM DAVON PROFITIERT.  Die Maske ist Beobachtung, keine
 Vorhersage.  Sie taugt zur Validierung und nur dazu.
@@ -39,7 +39,7 @@ from datetime import date, datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from sonnen.geometrie import sonnenuntergang, zielpunkt  # noqa: E402
-from sonnen.grib2 import werte, wert_bei  # noqa: E402
+from grib2 import werte, wert_bei  # noqa: E402
 from sonnen.score import DISTANZEN_KM, FAECHER_AZIMUTE  # noqa: E402
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

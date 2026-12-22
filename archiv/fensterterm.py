@@ -47,8 +47,8 @@ Daemmerung entscheidet mit, wie viel die Maske entscheiden kann).
 
 KOSTEN.  0 EUR, alles offline bzw. gebuehrenfrei (Meteosat ab 1 h Latenz).
 
-Pruefbefehl:  .venv/bin/python3 skripte/fensterterm.py            (Albumabende + Referenz)
-              .venv/bin/python3 skripte/fensterterm.py --nur-cache (ohne Nachladen)
+Pruefbefehl:  .venv/bin/python3 archiv/fensterterm.py            (Albumabende + Referenz)
+              .venv/bin/python3 archiv/fensterterm.py --nur-cache (ohne Nachladen)
 """
 import argparse
 import json
@@ -62,7 +62,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sonnen.geometrie import (sonnenuntergang, strahlhoehe_km,  # noqa: E402
                               tangentendistanz_km)
-from sonnen.grib2 import wert_bei  # noqa: E402
+from grib2 import wert_bei  # noqa: E402
 from sonnen.score import (DISTANZEN_KM, FAECHER_AZIMUTE,  # noqa: E402
                           SICHT_KM, K_SEGMENT, _gewicht, _schichten_im_segment,
                           faecherpunkte, score)

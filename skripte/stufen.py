@@ -24,8 +24,8 @@ Jetzt zaehlt, WIE VIELE MODELLLAEUFE (Member) es so sehen:
 Der Rang des Medians ("NN. Perzentil") bleibt als Zahl auf den Seiten, ist
 aber nicht mehr die Grundlage der Stufe.
 
-Rueckschau und alte Zeilen: Wo es nur EINEN Score gibt (Rueckschau) oder
-die Memberdaten fehlen (Zustandseintraege vor T-0084), gilt weiter die alte
+Alte Zeilen: Wo es nur EINEN Score gibt (archiv/rueckschau.py) oder die
+Memberdaten fehlen (Zustandseintraege vor T-0084), gilt weiter die alte
 Regel `stufe_alt` - dort ist der Rang eines Einzelwerts gegen die Verteilung
 einzelner Abende ja gerade das Passende.
 

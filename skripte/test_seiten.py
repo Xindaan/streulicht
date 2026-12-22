@@ -264,7 +264,6 @@ def main():
     kfg_ = _json.load(open(os.path.join(BASIS, "konfig.json")))
     alarm_text = _seite.pushauskunft(0.62, 0.5, kfg_)
     still_text = _seite.pushauskunft(0.09, 0.5, kfg_)
-    rueck_text = _seite.pushauskunft(0.62, 0.5, kfg_, rueckschau=True)
 
     pruefe("7:30" not in alarm_text and "7:30" not in still_text,
            "keine feste Uhrzeit mehr im Text")
@@ -275,7 +274,6 @@ def main():
     pruefe("am Tag selbst" in alarm_text and "leise Tendenz" in alarm_text,
            "der Alarm kommt am Tag selbst, davor hoechstens eine Tendenz (T-0104)")
     pruefe("kein Push" in still_text, "der Normalfall sagt weiter: kein Push")
-    pruefe("nichts gepusht" in rueck_text, "die Rueckschau bleibt unveraendert")
 
     # Die Zahl kommt aus der Konfiguration, nicht aus dem Text: wer den Lauf
     # verschiebt, verschiebt die Auskunft mit.  Sonst waere derselbe Fehler

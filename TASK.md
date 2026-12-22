@@ -229,8 +229,13 @@ sieben hoechsten Vorhersagen ohne gueltige Note.
 - [ ] OFFEN (Maintainer): reichen zwei Stichprobenabende fuer das
       Erfolgskriterium? Vorlage `docs/entscheidungen-2026-12-22.md` Nr. 1.
 
-### T-0106 Ballast abwerfen (Grundreview Abschnitt 3, 14.12.2026)
-- [ ] Analyse-Skripte ohne Betriebsbezug archivieren (~5.100 Zeilen + sonnen/-Helfer + Tests).
+### T-0106 Ballast abwerfen (Grundreview Abschnitt 3, 14.12.2026) -- **ERLEDIGT 22.12.2026**
+- [x] Archiviert (22.12.2026): 24 Analyse-Skripte, vier `sonnen/`-Helfer und
+      ihre Tests liegen in `archiv/` (Uebersicht `archiv/README.md`). Beleg:
+      Importgraph und Namenssuche ueber `betrieb/`, `.github/`, `tools/`,
+      `.claude/`, `web/`, `stil/`, `skripte/`; kein Lauf braucht sie. Alle
+      laden am neuen Ort, die vier Archivtests sind gruen, die Seiten bis auf
+      einen Kommentar bytegleich. `klimatologie.py` bleibt.
 - [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): WN3 auf Branch parken (T-0072 ruht, Geldfrage entfaellt).
 - [x] WN3 geparkt (22.12.2026): Leser, Quantil- und Vergleichsskript, der
       Zweig in `alarm.py` und drei Testdateien liegen vollstaendig auf dem
@@ -241,7 +246,8 @@ sieben hoechsten Vorhersagen ohne gueltige Note.
       `nachtlauf`. Der Vormittagslauf springt auch in der Winterpause ein, wenn
       der Abendlauf des Vortags ausfiel; damit bleibt kein Ausfalltag laenger
       als bis 09:20 UTC ohne Zahlen.
-- [ ] Rueckschau-Modus in `seite.py`, `fan_setzen` kuerzen.
+- [x] Rueckschau-Modus in `seite.py` gestrichen, `fan_setzen` auf den Riegel
+      gekuerzt (22.12.2026).
 - [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): Vormittagslauf im Winter aussetzen.
 - [x] 22.12.2026 umgesetzt: `lauf_morgens_pause_monate` = November bis Januar.
       Das vorgesehene Kriterium traegt nicht: der Vormittagslauf rechnet in
@@ -464,11 +470,14 @@ Fassungen bytegleich (gemessen), also nur Dopplung. Test
       beiden schreiben nicht atomar und mit eigenen Farben;
       `rueckschau.py:101` beschriftet den Filter fest mit "0,63", gefiltert
       wird mit s* aus der Konfig. Behalten als Handwerkzeug oder streichen?
-- [ ] `seite.py --rueckschau` schreibt nach `web/index.html`, also ueber die
+- [x] Entfaellt, Modus gestrichen (T-0106, 22.12.2026). `seite.py --rueckschau` schreibt nach `web/index.html`, also ueber die
       Prognoseseite (gemessen im Sandkasten); im Betrieb ueberschreibt der
       naechste Tick sie wieder.
 
 ### T-0094 Analyse- und Abrufskripte: Fehler und Dopplungen ohne Testdeckung (21.11.2026)
+**Seit 22.12.2026 liegen alle hier genannten Skripte ausser `klimatologie.py`
+in `archiv/` (T-0106), `wn3.py` auf dem Branch `park/wn3-2026-12`; Befunde
+dazu gelten nur, falls jemand sie wieder benutzt.**
 Keines dieser Skripte hat einen Test, die meisten brauchen Netz und
 Kontingent; deshalb nur Befund. Importe gegen `sonnen/` geprueft: kein Bitrot.
 - [x] Erledigt 21.11.2026 (a17b0ae): keine Vorgabe mehr, Pflicht per
@@ -504,7 +513,7 @@ Kontingent; deshalb nur Befund. Importe gegen `sonnen/` geprueft: kein Bitrot.
       `albumtest.py`; `kalibriere_eis.py` (laedt) / `kalibriere_eis2.py`
       (wertet aus). Ohne jede Referenz im Repo: `abbruchtest2.py`,
       `aerosol.py`, `era5_nachtrag.py`, `fotos_spotlight.py`, `oberkante.py`,
-      `termanalyse.py`. Archivieren oder behalten?
+      `termanalyse.py`. -> archiviert (T-0106).
 - [ ] `icond2.py:146-147`: ein HTTP-Aufruf je Zelle, die anderen Abrufe
       buendeln 40-60 Orte je Anfrage.
 

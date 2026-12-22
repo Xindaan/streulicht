@@ -302,29 +302,7 @@ pruefe(stufen.stufe_alt(0.95)[1] == "selten"
        and stufen.stufe_alt(0.9499)[1] == "auffaellig"
        and stufen.stufe_alt(0.80)[1] == "auffaellig"
        and stufen.stufe_alt(0.7999)[1] == "unauffaellig",
-       "stufe_alt (Rueckschau): Grenzen 0,95 und 0,80 auf der Kante")
-
-print("\n=== 8. Rueckschau: ein Einzelscore, die Stufe bleibt am Rang")
-# Ohne Ensemble gibt es weder p noch einen Memberanteil; hier ist der Rang
-# gegen die Verteilung einzelner Abende die richtige Stufe.  Die Bilder
-# werden durch Platzhalter ersetzt - geprueft wird nur die Stufe.
-R_TAGE = {"2026-08-01": KLIMA[int(0.97 * len(KLIMA))],
-          "2026-08-02": KLIMA[int(0.88 * len(KLIMA))],
-          "2026-08-03": KLIMA[int(0.40 * len(KLIMA))]}
-alt_r = (seite.lade_feld, seite.svg, seite._bilder)
-seite.lade_feld = lambda t: {"x": 1}
-seite.svg = lambda t, feld, kompakt=False: (
-    None, R_TAGE[t], {"schirm": "mid", "A": 0.5, "weg": 0.5, "sicht": 0.5})
-seite._bilder = lambda *a, **k: ("", "")
-try:
-    rueck = seite.rueckschau_eintraege(
-        "2026-08-01", 3, {t: {} for t in R_TAGE},
-        lambda s_: stufen.rang(KLIMA, s_), 0.7065)
-finally:
-    seite.lade_feld, seite.svg, seite._bilder = alt_r
-pruefe([e["stufe"] for e in rueck] == ["selten", "auffällig", "unauffällig"],
-       "Rueckschau: Rang 0,97 / 0,88 / 0,40 -> selten / auffaellig / "
-       "unauffaellig: %s" % [e["stufe"] for e in rueck])
+       "stufe_alt (Abende ohne Memberanteil): Grenzen 0,95 und 0,80 auf der Kante")
 
 print()
 if fehler:

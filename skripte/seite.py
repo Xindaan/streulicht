@@ -17,9 +17,6 @@ Die Regel steht in skripte/stufen.py und ist fuer alle Seiten und den Alarm
 dieselbe.  Die Rangzahl ("NN. Perzentil des Jahres") bleibt als Zahl stehen:
 sie sagt, wo der mittlere Modelllauf im Jahr liegt, nicht welche Stufe gilt.
 
-Laeuft mit Prognosedaten (Standard) und mit historischen Abenden
-(--rueckschau, Kennzeichnung "Rueckschau").
-
 GESTALTUNG.  Hausstandard aus poisson-dor und rezept-grid, Werte in
 stil/tokens.css, Begruendung in docs/ui-referenz.md.  Nur Dunkel.  Der
 Aufbau folgt seit 16.08.2026 dem Entwurf in
@@ -70,7 +67,7 @@ import faecher  # noqa: E402
 import stufen  # noqa: E402
 import tokens  # noqa: E402
 from alarm import begruendung, satz  # noqa: E402
-from schnitt import FL_NEU, XMAX, YMAX, lade_feld, schnitt_neu, svg  # noqa: E402
+from schnitt import FL_NEU, XMAX, YMAX, schnitt_neu  # noqa: E402
 from sonnen.geometrie import sonnenuntergang, tangentendistanz_km  # noqa: E402
 from sonnen.score import SCHIRME  # noqa: E402
 from zustandsdatei import schreibe_text  # noqa: E402
@@ -159,7 +156,7 @@ def wahrsch_text(p, n_member=None):
     Membern folgt nur, dass der wahre Anteil unter rund 6 % liegt (Dreierregel
     bei 95 % einseitig: 3 / n; bei n = 51 genau 5,9 %).  Ohne bekanntes n
     bleibt es bei der blanken Zahl - eine Grenze zu erfinden waere falscher
-    als die Null.  Gibt es keine Wahrscheinlichkeit (Rueckschau), None.
+    als die Null.  Gibt es keine Wahrscheinlichkeit, None.
     """
     if p is None:
         return None
@@ -188,7 +185,7 @@ def vorwahl(eintraege, jetzt, heute_iso):
     der naechste.  Sonst blieb der vergangene Abend bis zum ersten Lauf nach
     Mitternacht die Hauptaussage der Seite (und mitunter "Bester Abend").
     Ist alles vorbei, gilt der letzte Abend.  `jetzt` ist aware (UTC),
-    `heute_iso` der Ortstag.  Abende ohne Untergangszeit (Rueckschau, Polar)
+    `heute_iso` der Ortstag.  Abende ohne Untergangszeit (Polar)
     zaehlen nie als vorbei.  Das Skript am Seitenende (`vorwahl()` dort)
     wiederholt dieselbe Regel mit der Uhr der Betrachter:innen.
     """
@@ -236,8 +233,7 @@ def pushauskunft_veraltet(hoechste, schwelle_p, n_member=None):
             "rausging, steht hier nicht." % (p, h))
 
 
-def pushauskunft(hoechste, schwelle_p, kfg, rueckschau=False, veraltet=False,
-                 n_member=None):
+def pushauskunft(hoechste, schwelle_p, kfg, veraltet=False, n_member=None):
     """Der Absatz, der sagt, wann der Nutzer mit einer Meldung rechnen darf.
 
     Er ist die EINZIGE Stelle, die das ueberhaupt sagt - und stand bis zum
@@ -275,9 +271,6 @@ def pushauskunft(hoechste, schwelle_p, kfg, rueckschau=False, veraltet=False,
     An den Tagen davor kommt hoechstens eine leise Tendenz (T-0104,
     `alarm.push_art`); beide haelt der Zustand je Abend genau einmal fest.
     """
-    if rueckschau:
-        return ("R&uuml;ckschau: hier wurde nichts vorhergesagt und "
-                "nichts gepusht.")
     if veraltet:
         return escape(pushauskunft_veraltet(hoechste, schwelle_p, n_member),
                       quote=False)
@@ -556,55 +549,6 @@ def prognose_eintraege(ort_name, perzentil, s_stern, schwelle_p=None):
                     # wie eine frische.  Genau das ist am 17.08.2026
                     # passiert (kein Netz um 07:30).
                     "lauf": ((e.get("verlauf") or [{}])[-1]).get("lauf")})
-    return aus
-
-
-def rueckschau_eintraege(von, tage, klima, perzentil, s_stern):
-    """Historische Abende aus dem Blockcache - das Entwurfsmuster von T-0010.
-
-    Kein Prognosezustand, also auch keine Wahrscheinlichkeit: es war nichts
-    vorherzusagen.  Der Score des Feldes traegt hier beides, Achse und Band -
-    das ist zulaessig, weil es kein Ensemble gibt, ueber das zu mitteln waere.
-    """
-    aus = []
-    liste = [(date.fromisoformat(von) + timedelta(days=k)).isoformat()
-             for k in range(tage)]
-    for t in [x for x in liste if x in klima]:
-        feld = lade_feld(t)
-        if not feld:
-            continue
-        try:
-            _, s, det = svg(t, feld, kompakt=True)
-        except Exception:                                        # noqa: BLE001
-            continue
-        schirm = (det or {}).get("schirm")
-        # score() liefert keinen Azimut zurueck - er wird hier neu gerechnet.
-        # Ein Vorgabewert (270 Grad, exakt West) waere im August 19 Grad
-        # daneben und schoebe den Strahl auf der Faecherkarte sichtbar
-        # ueber die falschen Zellen.
-        _, azimut = sonnenuntergang(date.fromisoformat(t), 52.52, 13.405)
-        schnitt_bild, karte_bild = _bilder(
-            t, feld, (det or {}).get("segmente"), azimut, schirm)
-        p = perzentil(s)
-        # Ein Einzelscore, kein Ensemble: hier ist der Rang gegen die
-        # Verteilung einzelner Abende die passende Stufe (stufen.stufe_alt).
-        name, klasse = stufen.stufe_alt(p)
-        d = date.fromisoformat(t)
-        aus.append({"tag": t, "wt": WOCHENTAG[d.weekday()],
-                    "kurz": kurzmarke(d, not aus),
-                    "lang": "%s, %d. %s" % (WOCHENTAG_LANG[d.weekday()],
-                                            d.day, MONAT[d.month - 1]),
-                    "p": p, "stufe": name, "klasse": klasse,
-                    "zeit": lokalzeit(t), "svg": schnitt_bild,
-                    "karte": karte_bild,
-                    "band": band.svg(s, s_stern, len(aus)),
-                    "grund": satz(begruendung({
-                        "schirm": schirm,
-                        "A": (det or {}).get("A"),
-                        "weg": (det or {}).get("weg"),
-                        "sicht": (det or {}).get("sicht")})),
-                    "wahrsch": None, "vorlauf_h": None, "lauf": None,
-                    "n_member": None, "wtext": None, "unter": None})
     return aus
 
 
@@ -1001,8 +945,7 @@ function waehle(i){
   // Drei Zahlen, und sie duerfen nicht verwechselt werden: das Perzentil
   // ist der klimatologische Rang des Member-Medians ("wie selten"), die
   // Wahrscheinlichkeit der Anteil der Ensemble-Member ueber der Schwelle
-  // ("wie sicher").  In der Rueckschau gibt es nur das Perzentil - dort
-  // war nichts vorherzusagen.
+  // ("wie sicher").  Fehlt sie, gibt es nur das Perzentil.
   const hatW=m.wtext!==null&&m.wtext!==undefined;
   const rang=Math.round(m.p*100)+".";
   const wahr=hatW?m.wtext:"\\u2014";
@@ -1075,10 +1018,6 @@ document.addEventListener("keydown",e=>{
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--von", default="2025-08-25")
-    ap.add_argument("--tage", type=int, default=10)
-    ap.add_argument("--rueckschau", action="store_true",
-                    help="historische Abende statt der Prognose (Entwurfsmuster)")
     ap.add_argument("--ort", default="berlin")
     ap.add_argument("--konfig", default=os.path.join(BASIS, "konfig.json"))
     a = ap.parse_args()
@@ -1097,18 +1036,11 @@ def main():
     def perzentil(s):
         return stufen.rang(alle, s)
 
-    if a.rueckschau:
-        eintraege = rueckschau_eintraege(a.von, a.tage, klima, perzentil,
-                                         s_stern)
-    else:
-        eintraege = prognose_eintraege(a.ort, perzentil, s_stern, schwelle_p)
-        if not eintraege:
-            print("Keine Prognose in daten/zustand.json - der Alarmlauf war "
-                  "noch nicht erfolgreich.\nEntwurfsmuster mit historischen "
-                  "Abenden: --rueckschau", file=sys.stderr)
-            raise SystemExit(2)
+    eintraege = prognose_eintraege(a.ort, perzentil, s_stern, schwelle_p)
     if not eintraege:
-        raise SystemExit("keine Abende")
+        print("Keine Prognose in daten/zustand.json - der Alarmlauf war "
+              "noch nicht erfolgreich.", file=sys.stderr)
+        raise SystemExit(2)
 
     # Vorauswahl: der NAECHSTE Abend (siehe Modul-Docstring, T-0033).  Die
     # Liste ist aufsteigend sortiert; ist der Lauf aelter als sein letzter
@@ -1128,7 +1060,7 @@ def main():
     # die Reihenfolge ist Absicht: zuerst worauf die Zahlen beruhen, dann
     # wann wir sie geholt haben.
     st = datenstand(a.ort)
-    if a.rueckschau or not st:
+    if not st:
         stand_text = ""
     else:
         teile = []
@@ -1150,9 +1082,8 @@ def main():
                          % (g.strftime("%d.%m."), g.strftime("%H:%M")))
         stand_text = " &#183; ".join(teile)
 
-    korpus = "%d %s %s &#183; %s BIS %s" % (
+    korpus = "%d %s VORAUSGERECHNET &#183; %s BIS %s" % (
         n, abende_wort(n),
-        "R&Uuml;CKGERECHNET" if a.rueckschau else "VORAUSGERECHNET",
         date.fromisoformat(eintraege[0]["tag"]).strftime("%d.%m."),
         date.fromisoformat(eintraege[-1]["tag"]).strftime("%d.%m."))
 
@@ -1215,10 +1146,8 @@ def main():
             g = g.replace(tzinfo=timezone.utc)
     jetzt = datetime.now(timezone.utc)
     zone_name = (ort or {}).get("zeitzone", "Europe/Berlin")
-    veraltet = ("" if a.rueckschau
-                else veraltet_streifen(g, jetzt, kfg, ZoneInfo(zone_name)))
-    # Rueckschau: keine Marken, also auch kein Streifen aus dem Browser.
-    frische = "" if a.rueckschau else frische_marken(g, jetzt, kfg, zone_name)
+    veraltet = veraltet_streifen(g, jetzt, kfg, ZoneInfo(zone_name))
+    frische = frische_marken(g, jetzt, kfg, zone_name)
 
     # Push-Auskunft.  Das ist der Absatz, den die alte Seite nirgends hatte -
     # und "kein Push" ist der haeufigste Zustand.  Ohne ihn sieht Schweigen
@@ -1228,7 +1157,7 @@ def main():
     # hoechsten Wahrscheinlichkeit - sie rechtfertigt die Obergrenze "< 6 %".
     n_mem = next((e["n_member"] for e in eintraege
                   if (e["wahrsch"] or 0.0) == hoechste and e["n_member"]), None)
-    pushtext = pushauskunft(hoechste, schwelle_p, kfg, a.rueckschau,
+    pushtext = pushauskunft(hoechste, schwelle_p, kfg,
                             veraltet=bool(veraltet), n_member=n_mem)
     # Die Fassung fuer "veraltet" legt die Seite fuer den Browser bereit
     # (FRISCHE_SKRIPT) - nur dort, wo es einen Streifen geben kann.
@@ -1247,7 +1176,7 @@ def main():
         zahlen.append("%s Wahrscheinlichkeit" % g["wtext"])
     zahlen.append("Sonnenuntergang %s Uhr" % g["zeit"])
     # Dieselben Werte noch einmal als beschriftete Kennzahlen (Desktopsatz).
-    # In der Rueckschau gibt es keine Wahrscheinlichkeit - dort steht ein
+    # Fehlt die Wahrscheinlichkeit, steht dort ein
     # Gedankenstrich, keine Null: null Prozent waere eine Aussage.
     kz = ["%d." % round(g["p"] * 100),
           escape(g["wtext"]) if g["wtext"] is not None else "&#8212;",

@@ -11,7 +11,7 @@ nie benutzt.  Die Deckung rechnete stattdessen ohne den Deckel bei
 DISTANZEN_KM[-1] und verlangte damit Stuetzstellen jenseits von 420 km, die
 der Faecher gar nicht hat.
 
-Lauf:  python3 skripte/test_score_distanz.py
+Lauf:  python3 archiv/test_score_distanz.py
 """
 import os
 import sys
@@ -21,7 +21,7 @@ sys.path.insert(0, BASIS)
 
 from sonnen.geometrie import tangentendistanz_km  # noqa: E402
 from sonnen.score import DISTANZEN_KM  # noqa: E402
-from sonnen.score_distanz import score  # noqa: E402
+from score_distanz import score  # noqa: E402
 
 fehler = []
 
@@ -99,7 +99,7 @@ pruefe(0.0 < (d_teil or {}).get("deckung", 0.0) < 1.0,
        % (d_teil or {}).get("deckung", -1))
 
 print("\n5. `noetig` ist ersatzlos weg, nicht bloss ungenutzt")
-quelle = open(os.path.join(BASIS, "sonnen", "score_distanz.py")).read()
+quelle = open(os.path.join(BASIS, "archiv", "score_distanz.py")).read()
 code = "\n".join(z for z in quelle.split("\n")
                  if not z.strip().startswith("#"))
 pruefe("noetig" not in code,

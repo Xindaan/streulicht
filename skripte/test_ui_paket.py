@@ -217,7 +217,7 @@ pruefe(seite.wahrsch_text(0.0, None) == "0 %",
 pruefe(seite.wahrsch_text(1 / 51.0, 51) == "2 %"
        and seite.wahrsch_text(0.57, 51) == "57 %",
        "von null verschiedene Werte bleiben Prozent")
-pruefe(seite.wahrsch_text(None, 51) is None, "Rueckschau (None) bleibt None")
+pruefe(seite.wahrsch_text(None, 51) is None, "ohne Wahrscheinlichkeit (None) bleibt es None")
 # --- Einzahl: "EIN ABEND", nicht "EIN ABENDE" --------------------------------
 pruefe(seite.abende_wort(1) == "ABEND" and seite.ANZAHL_WORT[1] == "EIN ABEND",
        "ein Abend in der Einzahl ('%s')" % seite.ANZAHL_WORT[1])

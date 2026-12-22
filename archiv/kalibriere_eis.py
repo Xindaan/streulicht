@@ -16,7 +16,7 @@ import sys
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from sonnen import feuchte as f  # noqa: E402
+import feuchte as f  # noqa: E402
 
 NIVEAUS = (400, 300, 250, 200)
 ORT = (52.52, 13.405)

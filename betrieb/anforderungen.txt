@@ -7,9 +7,9 @@
 # einziger Fremdimport.
 #
 # Die beiden hier stehen fuer die Analyse-Skripte und den Testlauf:
-#   numpy       <- sonnen/grib2.py (lazy), kalibriere_eis2.py
-#                  -> ohne numpy faellt skripte/test_grib2.py aus
-#   matplotlib  <- auswertung.py (lazy)
+#   numpy       <- archiv/grib2.py (lazy), archiv/kalibriere_eis2.py
+#                  -> ohne numpy faellt archiv/test_grib2.py aus
+#   matplotlib  <- archiv/auswertung.py (lazy)
 #
 # Installieren:
 #   /opt/homebrew/opt/python@3.13/bin/python3.13 -m venv .venv

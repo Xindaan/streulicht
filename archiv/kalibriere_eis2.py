@@ -22,7 +22,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from sonnen import feuchte as fe  # noqa: E402
+import feuchte as fe  # noqa: E402
 
 NIVEAUS = (400, 300, 250, 200)
 CACHE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),

@@ -13,8 +13,8 @@ Instrument herauskonstruiert. Hier ist es das Produkt. Der Betriebsscore
 Westen durch die tiefere Bewoelkung kommt (siehe "Architektur") — es geht
 ausschliesslich um Licht, das gestreut wird, statt geradeaus zu laufen. Eine
 Henyey-Greenstein-Phasenfunktion ueber den Vorwaertspeak gibt es nur in der
-Forschungsvariante `sonnen/score_distanz.py` (benutzt von
-`skripte/test_score_distanz.py`), nicht im Betriebsscore.
+Forschungsvariante `archiv/score_distanz.py` (benutzt von
+`archiv/test_score_distanz.py`), nicht im Betriebsscore.
 
 Kein Produkt: keine Nutzerverwaltung, keine Datenbank, kein Docker. Vier
 launchd-Agenten (siehe "Betrieb"), ein paar Skripte, eine JSON-Datei.
@@ -29,12 +29,10 @@ git clone https://github.com/Xindaan/streulicht.git && cd streulicht
 .venv/bin/python3 skripte/alarm.py             # rechnen und pushen
 ```
 
-Nur `numpy` und `matplotlib` werden gebraucht, und die nur fuer Analyse und
-Tests: `numpy` fuer den GRIB2-Leser `sonnen/grib2.py` (also `satellit.py`,
-`oberkante.py`, `fensterterm.py` und `test_grib2.py`), fuer
-`kalibriere_eis2.py`; `matplotlib` nur fuer
-`auswertung.py` — der Alarmlauf selbst und die Auslieferung der Seiten kommen
-mit der Standardbibliothek aus (Begruendung in `betrieb/anforderungen.txt`).
+Nur `numpy` und `matplotlib` werden gebraucht, und die nur fuer die
+Analyse-Skripte in `archiv/`: der Alarmlauf, die Auslieferung der Seiten und
+die Tests kommen mit der Standardbibliothek aus (Begruendung in
+`betrieb/anforderungen.txt`).
 
 **Warum `.venv/bin/python3` und nicht einfach `python3`** (seit 30.08.2026,
 T-0062): die vier Agenten liefen bis dahin auf `/usr/local/bin/python3`, dem
@@ -192,8 +190,7 @@ Bilanz und Alarm):
 Der Alarmlauf schreibt dafuer `anteil_auffaellig` je Abend in den Zustand.
 Abende, die davor gerechnet wurden, haben das Feld nicht (die einzelnen Member
 liegen nur im Tagesarchiv); die Bilanzseite zeigt sie mit der alten Stufe und
-dem Vermerk "nach dem alten Verfahren". Die Rueckschau (`--rueckschau`) hat nur
-einen Score je Abend und bleibt bei der Stufe nach Rang (0,80 / 0,95).
+dem Vermerk "nach dem alten Verfahren".
 
 **Die Begruendung daneben gehoert zum MEDIAN-Member** (seit 04.09.2026,
 T-0064). Bis dahin kamen Schirm, A, Sicht, Weg und die Segmentliste vom
@@ -209,10 +206,6 @@ wird aus dem gespeicherten Medianfeld gezeichnet - fuer das BILD richtig, fuer
 die ZAHL nicht: S ist ein Produkt nichtlinearer Terme, der Score des
 Medianfelds ist nicht der Median der Scores (Jensen). Deshalb kommt jede Zahl
 aus dem Zustand, nur das Bild aus dem Feld.
-
-`python3 skripte/seite.py --rueckschau` baut dieselbe Seite aus historischen
-Abenden statt aus der Prognose — nuetzlich, um die Darstellung an Abenden zu
-sehen, die tatsaechlich ausgeloest haetten.
 
 **Ausgeliefert wird ueber einen Wegwerfzweig.** `skripte/ausliefern.py` baut
 alle drei Seiten und schreibt sie als EINZELNEN Commit nach `gh-pages`, mit
@@ -333,7 +326,7 @@ wirklich braucht, aendert die Konstanten in `sonnen/score.py` und rechnet mit
 
 `schwelle_score` gehoert ausserdem zur **3-Schicht-Variante** des Scores. Der
 Betrieb laeuft deshalb auf `sonnen/score.py`, nicht auf der niveauaufgeloesten
-`sonnen/score_niveaus.py` — auch wenn letztere physikalisch besser ist. Der
+`archiv/score_niveaus.py` — auch wenn letztere physikalisch besser ist. Der
 Wechsel steht aus, bis die Ablation (T-0006) zeigt, dass die Rangfolgen
 zusammenfallen.
 
@@ -690,13 +683,13 @@ Einrichtung, einmalig:
 ```
 
 `eumdac` wird **nicht** gebraucht - der Data Store ist gewoehnliches HTTP,
-und der GRIB2-Leser steht in `sonnen/grib2.py`.
+und der GRIB2-Leser steht in `archiv/grib2.py`.
 
 ```bash
-python3 skripte/satellit.py 2025-09-15
+python3 archiv/satellit.py 2025-09-15
 ```
 
-Darauf setzt `skripte/fensterterm.py` auf (T-0027, Befund 35): es rechnet
+Darauf setzt `archiv/fensterterm.py` auf (T-0027, Befund 35): es rechnet
 den Fensterterm fuer alle Albumabende plus saisongleiche Referenzabende
 dreimal — mit dem Modell, mit der Maske als Deckel je Faecherzelle (Hybrid)
 und mit der Maske allein — und sagt je Abend, ob eine Phantomwolke oder eine
@@ -704,17 +697,17 @@ bestaetigte Wolke das Fenster geschlossen hat. Die Masken werden in
 `daten/satellit/` gecacht; mit `--nur-cache` laeuft es ohne Netz.
 
 ```bash
-python3 skripte/fensterterm.py --nur-cache
+python3 archiv/fensterterm.py --nur-cache
 ```
 
-`skripte/wegterm.py` (T-0029, Befund 37) rechnet den Score fuer alle Abende
+`archiv/wegterm.py` (T-0029, Befund 37) rechnet den Score fuer alle Abende
 der Klimatologie mit fuenf Fassungen des Beleuchtungswegs (Produkt, Wurzel,
 Mittel, Maximum, ohne Tangentensegment) und misst je Fassung Trefferquote,
 Anreicherung und tote Fenster bei gleicher Alarmrate. Ergebnis: keine
 Fassung rettet die toten Albumabende, der Betrieb bleibt beim Produkt.
 
 ```bash
-python3 skripte/wegterm.py
+python3 archiv/wegterm.py
 ```
 
 ## Troubleshooting
@@ -763,15 +756,10 @@ Holt `curl` die Seite gar nicht, liegt es an GitHub Pages.
 | Datei | Zweck |
 |---|---|
 | `sonnen/geometrie.py` | Sonnenstand, Azimut, Strahlgeometrie |
-| `sonnen/feuchte.py` | Wolkendiagnostik (kalibriert, siehe Modulkopf) |
 | `sonnen/score.py` | Score, 3-Schicht-Variante (Betrieb) |
-| `sonnen/score_niveaus.py` | Score, niveauaufgeloest (kuenftig) |
-| `sonnen/score_distanz.py` | Score mit Schirm in Entfernung, enthaelt die Henyey-Greenstein-Phasenfunktion (Forschung, nicht im Betrieb) |
 | `skripte/alarm.py` | taeglicher Alarmlauf |
 | `skripte/zustandsdatei.py` | atomarer Schreibvorgang fuer Zustand, Archiv und Klimatologie (T-0051) |
 | `skripte/klimatologie.py` | Score ueber Jahre → Verteilung |
-| `skripte/auswertung.py` | Verteilung → s\*, Plot |
-| `skripte/abbruchtest.py` | Validierung gegen Fotoarchiv |
 | `skripte/erinnerung.py` | Bewertungsaufforderung nach Sonnenuntergang: auffaellige Abende immer, sonst Wochenstichprobe (T-0021, T-0105) |
 | `skripte/bewertungen_holen.py` | holt die Noten vom ntfy-Topic in die Zustandsdatei (stuendlich) |
 | `skripte/bewertungsseite.py` | erzeugt `web/bewerten-<ort>.html` je Ort |
@@ -781,36 +769,14 @@ Holt `curl` die Seite gar nicht, liegt es an GitHub Pages.
 | `skripte/schnitt.py` | Vertikalschnitt als SVG (`schnitt_neu` fuer die Seite) |
 | `skripte/faecher.py` | Faecherkarte von oben als SVG (Ausschnitt richtet sich nach dem Azimut) |
 | `skripte/band.py` | Himmelsband: Lichteindruck als Farbverlauf |
-| `skripte/satellit.py` | MSG-Wolkenmaske als Beobachtungswahrheit |
 | `skripte/netz.py` | wartet auf Namensaufloesung, bevor ein Lauf beginnt |
 | `skripte/logbuch.py` | Logzeilen mit Datum und Uhrzeit, Rotation unter launchd (T-0081) |
 | `skripte/sicherung.py` | Tageskopie der Zustandsdatei, optional zusaetzlich in `sicherung_ordner` (T-0081) |
 | `skripte/waechter.py` | prueft auf GitHub, ob die ausgelieferte Seite frisch ist (T-0075) |
-| `skripte/icond2.py` | ICON-D2-Abruf fuer den Aufloesungstest (`test_phantomnullen.py` braucht seinen Cache) |
-| `skripte/interpolation.py` | T-0005: Messung, ob lineare Zeitinterpolation taugt oder Advektion noetig ist |
 | `skripte/ausliefern.py` | baut die Seiten und pusht nach `gh-pages` |
-| `skripte/fensterterm.py` | Fensterterm gegen die Maske: Phantom oder bestaetigt (T-0027) |
-| `skripte/wegterm.py` | Wegterm anders aggregiert, fuenf Varianten gegen Album/Referenz (T-0029) |
-| `skripte/sichtfaktor_messung.py` | Analyse: Sichtfaktor gleich oder raumwinkelgewichtet, Klimatologie aus `daten/roh/` neu gerechnet, Haeufigkeit des Falls, Albumprobe; aendert `score.py` nicht (T-0086) |
 | `skripte/stufen.py` | Stufe eines Abends: eine Regel fuer Prognoseseite, Bewertungsseite, Bilanz und Alarm (T-0084) |
 | `skripte/tokens.py` | Zugriff auf `stil/tokens.css`, die einzige Quelle fuer Farbe und Mass der Seiten |
-| `skripte/abbruchtest2.py` | Abbruchtest, zweiter Anlauf: Vergleich innerhalb der Draussen-Abende (Analyse, nicht im Betrieb) |
-| `skripte/absicht.py` | T-0001b: trennt der Score innerhalb der Draussen-Abende? (Analyse, nicht im Betrieb) |
-| `skripte/albumtest.py` | Validierung: kuratiertes Album gegen die Klimatologie, Presence-Only (Analyse, nicht im Betrieb) |
-| `skripte/ablation.py` | T-0006: traegt die 3-Schicht-Variante dieselbe Rangfolge wie die niveauaufgeloeste? (Analyse, nicht im Betrieb) |
-| `skripte/termanalyse.py` | aendert der Fensterterm die Rangfolge? Offline, kein Kontingent (Analyse, nicht im Betrieb) |
-| `skripte/aerosol.py` | misst den Aerosol-Term, den E0 verworfen hat (Analyse, nicht im Betrieb) |
-| `skripte/oberkante.py` | T-0028: liegt die Wolkenoberkante am Lichtweg ueber oder unter dem Strahl? (Analyse, nicht im Betrieb) |
-| `skripte/icond2_test.py` | wertet den Aufloesungstest aus: ICON-D2 gegen die Klimatologie-Daten (Analyse, nicht im Betrieb) |
-| `skripte/era5_nachtrag.py` | traegt einzelne Abende in die Klimatologie nach; Daten sind IFS-Analysen, kein ERA5 (nicht im Betrieb) |
-| `skripte/kalibriere_eis.py` | kalibriert den Eiszweig der Wolkendiagnostik gegen GFS (Analyse, nicht im Betrieb) |
-| `skripte/kalibriere_eis2.py` | Kalibrierung, zweiter Anlauf, mit Trainings-/Testtrennung (Analyse, nicht im Betrieb) |
-| `skripte/fotos_zaehlen.py` | Gate: wie viele geotaggte Abendfotos liegen in der Fotomediathek? (Analyse, nicht im Betrieb) |
-| `skripte/fotos_detail.py` | erweiterte Fotoextraktion: Favoriten, Minutenabstand zum Sonnenuntergang (Analyse, nicht im Betrieb) |
-| `skripte/fotos_spotlight.py` | Fotogate ohne Mediathek-Zugriff: geotaggte Bilder per Spotlight (Analyse, nicht im Betrieb) |
-| `skripte/rueckschau.py` | erzeugt die lokale Seite `web/rueckschau.html`: Score an vergangenen Abenden; wird nicht ausgeliefert |
-| `skripte/diagnose.py` | erzeugt die lokale Seite `web/diagnose.html`: Foto neben Vertikalschnitt; wird nicht ausgeliefert |
-| `sonnen/grib2.py` | GRIB2-Leser fuer die Wolkenmaske, ohne Fremdbibliothek |
+| `archiv/` | Analyse- und Forschungsskripte ohne Betriebsbezug, siehe `archiv/README.md` |
 | `betrieb/*.plist` | Vorlagen der vier launchd-Agenten; vor dem Installieren den Platzhalter `BENUTZER` im Home-Pfad ersetzen |
 | `betrieb/anforderungen.txt` | die zwei Fremdpakete, mit Begruendung wofuer |
 
@@ -829,7 +795,6 @@ Einzeln:
 ```bash
 .venv/bin/python3 skripte/test_member.py      # Member-Verdichtung, Faecher, Deckung
 .venv/bin/python3 skripte/test_advektion.py   # semi-Lagrangesche Verschiebung
-.venv/bin/python3 skripte/test_grib2.py       # GRIB2-Leser, Vorzeichen-Betrag, Sektionen
 .venv/bin/python3 skripte/test_seiten.py      # erzeugte Seiten und die neuen Grafiken
 .venv/bin/python3 skripte/test_seiten_atomar.py  # Absturz beim Schreiben laesst die alte Seite stehen
 .venv/bin/python3 skripte/test_lauffenster.py # je Tag genau ein Lauf morgens und einer abends, ueber ein ganzes Jahr
@@ -842,7 +807,6 @@ Einzeln:
 .venv/bin/python3 skripte/test_zustandspflege.py   # Raeumung und Sperre der Zustandsdatei (T-0058)
 .venv/bin/python3 skripte/test_ortsfilter.py       # --geplant rechnet nur faellige Orte (T-0056)
 .venv/bin/python3 skripte/test_faechergeometrie.py # eine Faechergeometrie, nicht zwei (T-0057)
-.venv/bin/python3 skripte/test_score_distanz.py    # Deckung und Luecken in score_distanz (T-0061)
 .venv/bin/python3 skripte/test_erinnerung.py       # Fenster und Nachholen bis Mitternacht (T-0067)
 .venv/bin/python3 skripte/test_kontingent.py       # Blockcache, Kontingentsperre, Pass-2-Deckel (T-0074)
 .venv/bin/python3 skripte/test_ausfall.py          # Lauf ohne Ergebnis wird nicht gebucht (T-0075)

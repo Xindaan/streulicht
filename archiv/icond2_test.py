@@ -37,7 +37,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from sonnen import score as s3                                   # noqa: E402
-from sonnen import score_niveaus as sn                           # noqa: E402
+import score_niveaus as sn                                       # noqa: E402
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(BASIS, "daten", "roh_icond2")

@@ -39,7 +39,7 @@ Als Gegenstueck derselbe Fall fuer den mittleren Schirm (4,2 km; blockiert
 nur die tiefe Schicht): low(d=0) >= 0,9, Umgebung low <= 0,2, A_mid >= 0,7.
 
 Aufruf (Netz ist nicht noetig, es wird nichts abgerufen):
-    .venv/bin/python3 skripte/sichtfaktor_messung.py
+    .venv/bin/python3 archiv/sichtfaktor_messung.py
 """
 import argparse
 import glob

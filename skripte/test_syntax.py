@@ -1,13 +1,14 @@
 """T-0078: kein Modul traegt eine ungueltige Escape-Sequenz.
 
-`sonnen/score_niveaus.py` hatte im Modulkopf einen Backslash vor dem
+`archiv/score_niveaus.py` hatte im Modulkopf einen Backslash vor dem
 Sternchen in einem normalen String-Literal.  Python 3.13 meldet das beim
 Kompilieren als SyntaxWarning, und eine kuenftige Version macht daraus einen
 Fehler - dann laeuft das Modul nicht mehr an.  Im Betrieb faellt die
 Warnung nicht auf, weil sie nur beim ERSTEN Kompilieren erscheint und danach
 der Bytecode-Cache greift.
 
-Der Test kompiliert deshalb jede .py-Datei in `sonnen/` und `skripte/` frisch
+Der Test kompiliert deshalb jede .py-Datei in `sonnen/`, `skripte/`
+und `archiv/` frisch
 aus dem Quelltext (kein Cache) mit Warnungen als Fehlern.
 
 Lauf:  python3 skripte/test_syntax.py
@@ -51,9 +52,11 @@ pruefe(kompiliere_streng("<probe>", 'x = r"s\\* = 0.7"\n') is None,
 
 print("\n2. Jede Quelldatei ist sauber")
 dateien = sorted(glob.glob(os.path.join(BASIS, "sonnen", "*.py"))
-                 + glob.glob(os.path.join(BASIS, "skripte", "*.py")))
+                 + glob.glob(os.path.join(BASIS, "skripte", "*.py"))
+                 + glob.glob(os.path.join(BASIS, "archiv", "*.py")))
 pruefe(len(dateien) > 20, "Dateien gefunden (n = %d)" % len(dateien))
-for pflicht in ("sonnen/score_niveaus.py", "skripte/alarm.py"):
+for pflicht in ("sonnen/score.py", "skripte/alarm.py",
+                "archiv/score_niveaus.py"):
     pruefe(os.path.join(BASIS, pflicht) in dateien,
            "%s ist in der Auswahl" % pflicht)
 for d in dateien:

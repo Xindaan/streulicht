@@ -29,10 +29,10 @@ Unterschied zur 3-Schicht-Variante in score.py:
 """
 import math
 
-from .feuchte import bedeckung, ueberlappung
-from .geometrie import (NIVEAU_HOEHE_KM, sonnenuntergang, strahlhoehe_km,
+from feuchte import bedeckung, ueberlappung
+from sonnen.geometrie import (NIVEAU_HOEHE_KM, sonnenuntergang, strahlhoehe_km,
                         tangentendistanz_km, zielpunkt)
-from .score import (DISTANZEN_KM, FAECHER_AZIMUTE, K_SEGMENT, NAHBEREICH_KM,
+from sonnen.score import (DISTANZEN_KM, FAECHER_AZIMUTE, K_SEGMENT, NAHBEREICH_KM,
                     SICHT_KM, SIGMA_AZIMUT_GRAD)
 
 SCHIRM_NIVEAUS = (600, 500, 400, 300, 250, 200)

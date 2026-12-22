@@ -56,7 +56,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sonnen.geometrie import (sonnenuntergang, strahlhoehe_km,
                               tangentendistanz_km, zielpunkt)  # noqa: E402
-from sonnen.grib2 import werte, wert_bei  # noqa: E402
+from grib2 import werte, wert_bei  # noqa: E402
 from sonnen.score import FAECHER_AZIMUTE, SCHIRME  # noqa: E402
 from satellit import API, CACHE, _hol  # noqa: E402
 

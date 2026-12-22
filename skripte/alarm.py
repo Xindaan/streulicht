@@ -69,41 +69,17 @@ WOCHENTAG = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
 
 def fan_setzen(kfg):
-    """Der Sparfaecher ist abgeschafft - hier bleibt nur der Riegel.
+    """Riegel (T-0057): eine Konfiguration mit `faecher` bricht den Lauf ab.
 
-    ENTFERNT 23.08.2026 (T-0057).  Die Funktion hat frueher `sc.FAECHER_AZIMUTE`
-    und `sc.DISTANZEN_KM` im Modul `sonnen.score` UEBERSCHRIEBEN.  Zwoelf
-    Module importieren diese Konstanten aber by value (`from sonnen.score
-    import DISTANZEN_KM, ...`), sehen die Aenderung also nie.  Vorgefuehrt:
-    nach einem `fan_setzen` rechnete `sonnen.score` auf dem Sparfaecher,
-    waehrend `sonnen.score_niveaus`, `skripte.schnitt` und `skripte.fensterterm`
-    weiter die Originalgeometrie hielten - Analyse und Bild in einem Prozess
-    auf verschiedenen Faechern, ohne dass irgendetwas auffaellt.
-
-    WARUM STREICHEN STATT REPARIEREN.  Der saubere Weg waere, die Geometrie
-    als Parameter durch `score()` zu reichen.  `score()` liest die beiden
-    Konstanten an dreizehn Stellen; das ist ein Umbau der Kernfunktion des
-    Betriebsscores - fuer einen Hebel, der in `konfig.json` auf `null` steht,
-    nie benutzt wurde, und der ausserdem s* = 0.7065 ungueltig macht: dieser
-    Schwellwert gilt fuer den Faecher der Klimatologie (5 Azimute, 8
-    Distanzen).  Eine Konfiguration, die den Schwellwert ungueltig macht und
-    davor nur warnt, ist keine Konfiguration.
-
-    Wer den Sparfaecher wirklich braucht, rechnet zuerst die Klimatologie mit
-    demselben Faecher neu und leitet s* daraus her - dann ist die Geometrie
-    ohnehin die neue Normalgeometrie und gehoert in `sonnen/score.py`, nicht
-    in eine Laufzeitmutation.
+    s* = 0.7065 gilt nur fuer den Faecher der Klimatologie (5 Azimute,
+    8 Distanzen).  Wer einen anderen Faecher will, aendert `sonnen/score.py`
+    und rechnet die Klimatologie damit neu.
     """
     if kfg.get("faecher"):
         raise SystemExit(
-            "konfig.json enthaelt `faecher` - der Sparfaecher ist seit dem\n"
-            "23.08.2026 abgeschafft (T-0057).  Er hat nur `sonnen.score`\n"
-            "veraendert, nicht die zwoelf Module, die dieselben Konstanten\n"
-            "by value importieren - Analyse und Bild liefen danach auf\n"
-            "verschiedenen Faechern.  Ausserdem macht ein anderer Faecher\n"
-            "s* = 0.7065 ungueltig.\n"
-            "Wer wirklich einen anderen Faecher will: `sonnen/score.py`\n"
-            "aendern UND die Klimatologie damit neu rechnen.")
+            "konfig.json enthaelt `faecher` - abgeschafft (T-0057): ein "
+            "anderer Faecher macht s* = 0.7065 ungueltig.  Stattdessen "
+            "`sonnen/score.py` aendern UND die Klimatologie neu rechnen.")
     return False
 
 

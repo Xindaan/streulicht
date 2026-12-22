@@ -42,8 +42,8 @@ misst ein Artefakt.
 """
 import math
 
-from .geometrie import R_EFF_KM, tangentendistanz_km
-from .score import (DISTANZEN_KM, FAECHER_AZIMUTE, GRENZE_LOW_MID_KM,
+from sonnen.geometrie import R_EFF_KM, tangentendistanz_km
+from sonnen.score import (DISTANZEN_KM, FAECHER_AZIMUTE, GRENZE_LOW_MID_KM,
                     GRENZE_MID_HIGH_KM, K_SEGMENT, SIGMA_AZIMUT_GRAD)
 
 # Schichten: Name, Untergrenze, Obergrenze, repraesentative Hoehe (km)

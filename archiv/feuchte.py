@@ -35,7 +35,7 @@ Die Kalibrierung ist also nicht zirkulaer: sie uebertraegt sich auf ein fremdes
 Modell besser als das Schema, gegen das sie gefittet wurde.
 
 Kalibrierung: Berlin, GFS, 26304 Stunden 2023-2025, Training 2023-2024,
-Test 2025 ausgehalten.  Skript: skripte/kalibriere_eis2.py
+Test 2025 ausgehalten.  Skript: archiv/kalibriere_eis2.py
 """
 
 import math

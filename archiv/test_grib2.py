@@ -1,17 +1,17 @@
-"""Regressionstest fuer sonnen/grib2.py.
+"""Regressionstest fuer archiv/grib2.py.
 
 Beide geprueften Fehler waren an der Wolkenmaske UNSICHTBAR und fielen erst
 am Oberkantenprodukt auf. Genau deshalb stehen sie hier: ein Test, der nur
 mit der Maske laeuft, haette beide durchgelassen.
 
-Lauf:  python3 skripte/test_grib2.py
+Lauf:  python3 archiv/test_grib2.py
 """
 import os
 import sys
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from sonnen.grib2 import felder, vorzeichen_betrag, werte  # noqa: E402
+from grib2 import felder, vorzeichen_betrag, werte  # noqa: E402
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 fehler = []

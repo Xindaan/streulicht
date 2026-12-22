@@ -22,7 +22,6 @@ sys.path.insert(0, BASIS)
 import alarm  # noqa: E402
 import schnitt  # noqa: E402
 import sonnen.score as sc  # noqa: E402
-import sonnen.score_niveaus as sn  # noqa: E402
 
 fehler = []
 
@@ -40,11 +39,8 @@ print("T-0057  Eine Geometrie, nicht zwei\n")
 print("1. Vor jedem Aufruf sind sich alle Module einig")
 vorher = {
     "sonnen.score": (sc.FAECHER_AZIMUTE, sc.DISTANZEN_KM),
-    "sonnen.score_niveaus": (sn.FAECHER_AZIMUTE, sn.DISTANZEN_KM),
     "skripte.schnitt": (None, schnitt.DISTANZEN_KM),
 }
-pruefe(vorher["sonnen.score"][0] == vorher["sonnen.score_niveaus"][0],
-       "score und score_niveaus haben dieselben Azimute")
 pruefe(vorher["sonnen.score"][1] == vorher["skripte.schnitt"][1],
        "score und schnitt haben dieselben Distanzen")
 
@@ -71,14 +67,10 @@ print("\n4. Und danach ist die Geometrie UNVERAENDERT - in allen Modulen")
 # Das ist der eigentliche Punkt: frueher standen hier zwei Wahrheiten.
 pruefe((sc.FAECHER_AZIMUTE, sc.DISTANZEN_KM) == vorher["sonnen.score"],
        "sonnen.score unveraendert")
-pruefe((sn.FAECHER_AZIMUTE, sn.DISTANZEN_KM)
-       == vorher["sonnen.score_niveaus"],
-       "sonnen.score_niveaus unveraendert")
 pruefe(schnitt.DISTANZEN_KM == vorher["skripte.schnitt"][1],
        "skripte.schnitt unveraendert")
-pruefe(sc.FAECHER_AZIMUTE == sn.FAECHER_AZIMUTE
-       and sc.DISTANZEN_KM == sn.DISTANZEN_KM == schnitt.DISTANZEN_KM,
-       "alle drei sind sich weiterhin einig")
+pruefe(sc.DISTANZEN_KM == schnitt.DISTANZEN_KM,
+       "beide sind sich weiterhin einig")
 
 print("\n5. Niemand schreibt mehr in die Score-Konstanten")
 # Kein Textvergleich am Quelltext: die Attribute werden vor und nach einem

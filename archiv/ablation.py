@@ -24,7 +24,7 @@ from datetime import date, timedelta
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from sonnen.geometrie import sonnenuntergang  # noqa: E402
 from sonnen.score import faecherpunkte, score as score3  # noqa: E402
-from sonnen.score_niveaus import ALLE_NIVEAUS, score as scoreN  # noqa: E402
+from score_niveaus import ALLE_NIVEAUS, score as scoreN  # noqa: E402
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GITTER = 0.5
