@@ -1,4 +1,4 @@
-"""Die Alarmlaeufe muessen JEDEN Tag genau zweimal zuschlagen (T-0041/T-0045).
+"""Jedes Lauffenster muss je Tag genau einmal zuschlagen (T-0041/T-0045).
 
 Seit dem 18.08.2026 ist der Lauf sonnenuntergangsrelativ: ein stuendlicher
 launchd-Agent fragt in `alarm.im_laufenster()`, ob er dran ist.  Damit
@@ -76,14 +76,13 @@ def main():
            "Auslieferung laeuft mindestens alle 15 min (alle %d min, %d Termine)"
            % (abstand, sanzahl))
 
-    print("\n=== 2. Ueber ein Jahr genau zwei Treffer pro Tag, je Fenster einer")
+    print("\n=== 2. Ueber ein Jahr je Fenster genau ein Treffer pro Tag")
     minute = sorted(minuten)[0]
     schief, treffer = [], []
     tag = dt.date(2026, 1, 1)
     # Der Zustand wandert mit: ein bedientes Fenster darf nicht noch einmal
-    # zuschlagen, ein anderes schon.  Und er wandert ueber die Tage: seit
-    # T-0087 haengt der Nachtlauf am Vortag - ein lueckenloses Jahr hat
-    # keinen einzigen (den Nachtlauf prueft test_nachtlauf.py).
+    # zuschlagen, ein anderes schon.  Und er wandert ueber die Tage: die
+    # Winterpause des Vormittagslaufs haengt am Vortag (T-0106, Abschnitt 8).
     zustand = {ort["name"]: {"laeufe": {
         "2025-12-31": {"morgens": "x", "abends": "x"}}}}
     while tag < dt.date(2027, 1, 1):
@@ -97,11 +96,14 @@ def main():
                 treffer.append((tag, jetzt, name))
                 zustand[ort["name"]]["laeufe"].setdefault(
                     str(tag), {})[name] = "x"
-        if sorted(heute) != ["abends", "morgens"]:
+        soll = (["abends"] if tag.month in (11, 12, 1)
+                else ["abends", "morgens"])
+        if sorted(heute) != soll:
             schief.append((tag, heute))
         tag += dt.timedelta(days=1)
     pruefe(not schief,
-           "jeden Tag genau 'morgens' und 'abends' (%d Abweichungen%s)"
+           "Februar bis Oktober 'morgens' und 'abends', sonst nur 'abends' "
+           "(%d Abweichungen%s)"
            % (len(schief), ", z.B. %s %s" % schief[0] if schief else ""))
 
     print("\n=== 3. Der Abendlauf folgt dem Sonnenuntergang")
@@ -178,6 +180,38 @@ def main():
     z = {ort["name"]: {"laeufe": {str(tag): {"abends": "x"}}}}
     name, _ = alarm.im_laufenster(ziel + dt.timedelta(minutes=90), kfg, ort, z)
     pruefe(name is None, "bereits gelaufen: kein Nachholen")
+
+    print("\n=== 8. Winterpause des Vormittagslaufs (T-0106)")
+
+    def vormittag(tag, vortag_laeufe, **aenderung):
+        """Welches Fenster ist um 09:20 UTC dran?"""
+        z = {ort["name"]: {"laeufe": {
+            str(tag - dt.timedelta(days=1)): vortag_laeufe}}}
+        return alarm.im_laufenster(
+            dt.datetime.combine(tag, dt.time(9, 20), dt.timezone.utc),
+            dict(kfg, **aenderung), ort, z)[0]
+
+    dez = dt.date(2026, 12, 10)
+    beide = {"morgens": "x", "abends": "x"}
+    pruefe(vormittag(dez, {"abends": "x"}) is None,
+           "Dezember, Vortag gerechnet: kein Vormittagslauf")
+    pruefe(vormittag(dez, {}) == "morgens",
+           "Dezember, Vortag ohne Lauf: der Vormittagslauf springt ein")
+    pruefe(vormittag(dez, {"morgens": "x"}) == "morgens",
+           "Dezember, Vortag nur vormittags gerechnet: ebenso")
+    pruefe(vormittag(dt.date(2026, 10, 10), beide) == "morgens"
+           and vormittag(dt.date(2027, 2, 1), beide) == "morgens",
+           "Oktober und Februar: Vormittagslauf wie immer")
+    pruefe(vormittag(dez, beide, lauf_morgens_pause_monate=[]) == "morgens",
+           "leere Liste schaltet die Pause ab")
+    laenger = [t for t in (dt.date(2026, 1, 1) + dt.timedelta(days=k)
+                           for k in range(365))
+               for z in [dict(alarm.laufziele(dt.datetime.combine(
+                   t, dt.time(12), dt.timezone.utc), kfg, ort)[1])]
+               if t.month in kfg["lauf_morgens_pause_monate"]
+               and z["abends"] - z["morgens"] > dt.timedelta(hours=4)]
+    pruefe(not laenger, "in den Pausenmonaten folgt der Abendlauf binnen 4 h "
+           "(%d Tage darueber)" % len(laenger))
 
     print("")
     if fehler:

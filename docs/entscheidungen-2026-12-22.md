@@ -26,3 +26,24 @@ Antworten, davon 28 gesehen).
 jetzt immer und hoerbar gefragt; zusaetzliche gewoehnliche Abende verbessern sie
 nicht. **Kippt, wenn** dir vier Fragen je Woche nichts ausmachen, dann B
 (`bewertung_tage_pro_woche` auf 4).
+
+## 2. Welche Monate setzt der Vormittagslauf aus? (T-0106)
+
+**Frage:** Entschieden war "im Winter aussetzen", und zwar in den Monaten, in
+denen er auf dem 18z-Lauf des Vortags rechnet. Das tut er aber in jedem Monat
+(93 von 97 Laeufen vom 21.08. bis 21.12.2026). Welche Monate gelten?
+
+**Faktenlage:** Gebaut ist der Abstand zum Abendlauf: liegt er im ganzen Monat
+bei hoechstens 4 h, faellt der Vormittagslauf aus. Das trifft November, Dezember
+und Januar (2,5 bis 3,5 h). Folge: ein Alarm fuer denselben Abend kommt dort
+erst rund 2,5 h vor Sonnenuntergang. Der Alarm am 18.12.2026 kam vom
+Vormittagslauf, 5,5 h vorher.
+
+| | Was | Preis |
+|---|---|---|
+| A | November bis Januar aussetzen (eingebaut) | Alarm im Winter rund 3 h spaeter |
+| B | Nicht aussetzen (`lauf_morgens_pause_monate` leer) | ein Rechenlauf mehr je Wintertag |
+
+**Empfehlung: A.** Der Abendlauf rechnet auf frischeren Daten, und 2,5 h reichen
+fuer einen Weg innerhalb der Stadt. **Kippt, wenn** du im Winter laengeren
+Vorlauf fuer eine Fahrt brauchst, dann B; ein Wert in `konfig.json`, kein Umbau.

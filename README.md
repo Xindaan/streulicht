@@ -309,7 +309,7 @@ Maintainer selbst setzen muss.
 | `lauf_vorlauf_stunden` | der Abendlauf rechnet so viele Stunden vor Sonnenuntergang (Standard 3, siehe "Warum der Alarm sonnenuntergangsrelativ laeuft") |
 | `lauf_fenster_min` | Breite des Fensters um jedes Laufziel, in dem der stuendliche Tick rechnet (Standard 60) |
 | `lauf_morgens_utc` | Zeit des Vormittagslaufs in UTC als `"HH:MM"` (Standard `09:20`); der Lauf schickt keinen zweiten Push, er frischt nur die Seite auf |
-| `nachtlauf` | Nachhol-Lauf ab 02:00 Ortszeit nach einem Tag ganz ohne Lauf (Standard `true`, `false` = aus; siehe "Zwei Laeufe am Tag"); sendet keinen Push |
+| `lauf_morgens_pause_monate` | Monate ohne Vormittagslauf (Standard keine, Betriebswert `[11, 12, 1]`); er rechnet dort nur, wenn der Abendlauf des Vortags ausfiel |
 | `advektion` | semi-Lagrangesche Zeitinterpolation an/aus (siehe unten) |
 | `pass2_max_zellen` | Obergrenze fuer Pass 2 (Standard 200 = Betriebswert, `null` = kein Deckel); darueber rechnen die fernen Abende teilweise ohne Advektion, Logzeile `ACHTUNG Pass 2 GEDECKELT` |
 | `seiten_basis` | Basis-URL der ausgelieferten Seiten (Wurzel des `gh-pages`-Zweigs); daraus entstehen die Klickziele der Pushs und der Quittung |
@@ -488,8 +488,8 @@ das Jahr um mehr als fuenfeinhalb Stunden: 21:33 am 21. Juni, 15:53 am
 Ereignis, vor dem er warnen soll. Der Agent laeuft deshalb stuendlich und
 `alarm.im_laufenster()` entscheidet - dasselbe Muster wie bei der
 Erinnerung. `skripte/test_lauffenster.py` prueft ueber ein ganzes Jahr, dass
-in jedes der beiden Fenster (`morgens`, `abends`, siehe unten) je Tag genau
-ein Termin faellt, keiner und keine zwei.
+je Tag genau ein Termin in jedes offene Fenster faellt (`morgens`, `abends`,
+siehe unten).
 
 ### Zwei Laeufe am Tag
 
@@ -498,13 +498,17 @@ Seit dem 18.08.2026 gibt es **zwei** Fenster:
 | Fenster | Wann | Modelllauf | Wozu |
 |---|---|---|---|
 | `morgens` | 09:20 UTC, fest | 18z des Vortags | vormittags aktuelle Zahlen auf der Seite |
-| `abends` | rund 3 h vor Sonnenuntergang | meist 06z desselben Tages (im Sommer) | der wichtige: kuerzester Vorlauf |
+| `abends` | rund 3 h vor Sonnenuntergang | Sommer 06z, Winter 00z desselben Tages | der wichtige: kuerzester Vorlauf |
 
-Die Spalte "Modelllauf" ist **gemessen, nicht hergeleitet** (27 Laeufe, siehe
-Tabelle weiter oben). Im Sommer liegt das Abendfenster nach der
-Verfuegbarkeit des 06z, im Winter davor &mdash; dort benutzen beide Laeufe
-denselben 18z und der zweite bringt nichts Neues. Frueher geht es nicht: bei
-Sonnenuntergang um 15:53 gibt es schlicht nichts Frischeres.
+Die Spalte "Modelllauf" ist **gemessen, nicht hergeleitet** (Tagesarchiv
+21.08. bis 21.12.2026): 93 von 97 Vormittagslaeufen rechneten auf dem 18z des
+Vortags, in jedem Monat; der Abendlauf bekam im August meist den 06z, im
+November an 24 von 28 und im Dezember an 21 von 21 Tagen den 00z.
+
+**Winterpause (T-0106).** Von November bis Januar folgt der Abendlauf nur 2,5
+bis 3,5 h auf den Vormittagslauf. Der entfaellt dann
+(`lauf_morgens_pause_monate`), das spart einen vollen Abruf am Tag. Fiel der
+Abendlauf des Vortags aus, rechnet er trotzdem.
 
 **Je Abend hoechstens zwei Meldungen (T-0104).** An den Tagen davor geht
 hoechstens eine **Tendenz** raus, Titel "Tendenz Berlin", ntfy-Prioritaet
@@ -516,11 +520,9 @@ nichts mehr. `daten/zustand.json` haelt beide getrennt fest (`tendenzen`,
 nur `alarme`. Scheitert der Alarm am ntfy-Versand, holt ihn der naechste
 stuendliche Tick bis Sonnenuntergang nach.
 
-Im Winter benutzen beide Laeufe denselben 18z-Lauf des Vortags - der zweite
-ist dann redundant. Seit dem Blockcache (T-0074) kostet er dann auch nichts
-mehr: derselbe Modelllauf mit denselben Abenden liefert dieselben Anfragen,
-und die liegen schon in `daten/cache/abruf/`. (Vorher: rund 7.000 der
-10.000 Tageseinheiten fuer zwei Laeufe, damals bei 216 Ortsabrufen je Lauf.)
+Bekommen beide Laeufe eines Tages denselben Modelllauf, kostet der zweite
+nichts: dieselben Anfragen liegen schon im Blockcache (T-0074,
+`daten/cache/abruf/`).
 
 **Verschlaeft der Agent den Tick, wird nachgeholt.** Am 18.08.2026 fehlte
 genau der eine stuendliche Tick, der ins Abendfenster fiel (Rechner im
@@ -529,26 +531,14 @@ Abendfenster verstrichen und noch nicht bedient, laeuft deshalb der naechste
 Tick nach, **bis zum Sonnenuntergang**. Der Vormittagslauf wird nicht
 nachgeholt: zwei Laeufe in einer Stunde traegt das Stundenkontingent nicht.
 
-**Nach einem Ausfalltag rechnet die Nacht nach (T-0087, seit 09.10.2026).**
-Blieb der Vortag ganz ohne Lauf (weder `morgens` noch `abends` noch von
-Hand), gibt es ein drittes Fenster `nachts`: der erste Tick ab 02:00 Ortszeit,
-also nach dem Wecken um 02:20 (Sommerzeit 00:20 UTC, Winterzeit 01:20 UTC), nie
-vor 00 UTC, spaetestens bis vor das Vormittagsfenster. Er rechnet den heutigen
-Abend und die Folgetage, hoechstens einmal je Nacht, und nicht bei aktiver
-Kontingentsperre. Er kostet einen vollen Abruf aus dem neuen Tageskontingent;
-ob der Vormittagslauf ihn aus dem Blockcache wiederverwendet, zeigt die
-Logzeile `Modelllauf: ... (Fenster nachts)` gegen die des Vormittagslaufs.
-**Er sendet keinen Push** &mdash; Alarme klingeln mit Prioritaet "high". Ein
-Abend ueber der Schwelle bleibt ungemeldet, der naechste Tageslauf rechnet ihn
-neu und sendet dann. Abschalten: `"nachtlauf": false`.
-
 Steuergroessen in `konfig.json`: `lauf_vorlauf_stunden` (3),
 `lauf_morgens_utc` (09:20) und `lauf_fenster_min` (60). Das Fenster darf
 **nicht** schmaler werden als der Abstand der Agenten-Termine, sonst faellt
 an manchen Tagen kein Tick hinein - und die beiden Fenster duerfen sich
 nicht naeher kommen als ihre eigene Breite. `test_lauffenster.py` prueft
 beides ueber ein ganzes Jahr; die Gegenprobe mit `lauf_morgens_utc` auf
-12:00 kostet 97 Abendlaeufe.
+12:00 kostet 97 Abendlaeufe. `lauf_morgens_pause_monate` legt die Winterpause
+fest.
 
 **Die ausgelieferte Seite haengt also an zwei Laeufen**, und beide koennen
 einzeln ausfallen: `alarm.py` holt die Zahlen, `ausliefern.py` baut daraus
@@ -846,7 +836,6 @@ Einzeln:
 .venv/bin/python3 skripte/test_seiten.py      # erzeugte Seiten und die neuen Grafiken
 .venv/bin/python3 skripte/test_seiten_atomar.py  # Absturz beim Schreiben laesst die alte Seite stehen
 .venv/bin/python3 skripte/test_lauffenster.py # je Tag genau ein Lauf morgens und einer abends, ueber ein ganzes Jahr
-.venv/bin/python3 skripte/test_nachtlauf.py   # Nachtlauf nach Ausfalltag, ohne Push (T-0087)
 .venv/bin/python3 skripte/test_abruf.py       # Wind nur am Ort, Advektion trotzdem aktiv
 .venv/bin/python3 skripte/test_wn3.py         # WeatherNext-3-Leser, Zeitachse, Negativproben
 .venv/bin/python3 skripte/test_wn3_quantil.py # Quantilabbildung fuer s*_WN3 (T-0072)

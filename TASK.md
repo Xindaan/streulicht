@@ -231,11 +231,21 @@ sieben hoechsten Vorhersagen ohne gueltige Note.
 - [ ] Analyse-Skripte ohne Betriebsbezug archivieren (~5.100 Zeilen + sonnen/-Helfer + Tests).
 - [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): WN3 auf Branch parken (T-0072 ruht, Geldfrage entfaellt).
 - [ ] WN3 parken umsetzen.
-- [ ] Nachtlauf streichen (haengt an T-0100), Rueckschau-Modus in `seite.py`, `fan_setzen` kuerzen.
+- [x] Nachtlauf gestrichen (22.12.2026), samt `test_nachtlauf.py` und Schalter
+      `nachtlauf`. Der Vormittagslauf springt auch in der Winterpause ein, wenn
+      der Abendlauf des Vortags ausfiel; damit bleibt kein Ausfalltag laenger
+      als bis 09:20 UTC ohne Zahlen.
+- [ ] Rueckschau-Modus in `seite.py`, `fan_setzen` kuerzen.
 - [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): Vormittagslauf im Winter aussetzen.
-- [ ] Umsetzen (Monate aus den Daten: wann rechnet der Vormittagslauf auf dem Vortags-18z).
+- [x] 22.12.2026 umgesetzt: `lauf_morgens_pause_monate` = November bis Januar.
+      Das vorgesehene Kriterium traegt nicht: der Vormittagslauf rechnet in
+      JEDEM Monat auf dem 18z des Vortags (93 von 97 Laeufen). Genommen ist der
+      Abstand zum Abendlauf, im ganzen Monat hoechstens 4 h (Nov-Jan 2,5-3,5 h;
+      Feb und Okt bis 4,4 h). Preis: ein Alarm kommt dann erst rund 2,5 h vor
+      Sonnenuntergang statt 5,5 h (so am 18.12.). Test `test_lauffenster.py`
+      Abschnitt 2 und 8.
 
-### T-0100 Nachtlauf teilt nie den Cache mit dem Vormittagslauf (14.12.2026)
+### T-0100 Nachtlauf teilt nie den Cache mit dem Vormittagslauf (14.12.2026) -- **ERLEDIGT 22.12.2026** (Nachtlauf gestrichen, T-0106)
 Aus T-0088 (Nachzaehlung zu T-0087). 09.10.-14.12.: 18z des Vortags erst ab
 04:20 Ortszeit (62 von 62 Tagen), die zwei Nachtlaeufe (11.10., 25.11.)
 hatten 0 Orte aus dem Blockcache. Vorlage: `docs/entscheidungen-2026-12-14.md`
