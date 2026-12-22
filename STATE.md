@@ -51,10 +51,10 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
 
 ## Next actions
 
-0. Merge von `claude/grundreview-t0102-t0107-e38941`; Gate vom 22.12. ohne
-   blockierenden Befund. Unmittelbar davor pruefen: unter `alarme` in
-   `daten/zustand.json` steht kein Abend, der vor seinem Tag gebucht wurde
-   (der neue Code hielte ihn fuer schon gemeldet). Stand 22.12.: keiner.
+0. Merge von `claude/grundreview-t0102-t0107-e38941` (Gate 22.12.: frei).
+   Unmittelbar davor, nicht ueber einen :20-Tick hinweg, im Hauptcheckout:
+   `.venv/bin/python3 -c "import json; z=json.load(open('daten/zustand.json')); print([(o,t,e) for o,d in z.items() if isinstance(d,dict) for t,e in (d.get('alarme') or {}).items() if str((e or {}).get('gesendet',''))[:10] < t])"`
+   Soll: `[]`. Sonst hielte der neue Code den Abend fuer schon gemeldet.
 1. T-0105: Antwort zu Vorlage 1 eintragen, Kriterium oben anpassen.
 2. T-0093: Widersprueche der Seiten als Vorlage aufbereiten.
 3. T-0095: getrackter Testdatensatz, damit die Tests ohne Betriebsdaten laufen.
