@@ -57,6 +57,7 @@ TESTKONFIG = {
     "lauf_fenster_min": 60,
     "seiten_basis": "https://beispiel.invalid/streulicht",
     "bewertung_tage_pro_woche": 7,
+    "schwelle_wahrscheinlichkeit": 0.5,
     "orte": [{"name": "berlin", "anzeige": "Berlin", "breite": 52.52,
               "laenge": 13.405, "zeitzone": "Europe/Berlin",
               "ntfy_bewertung": "test-bewertung-oeffentlich"}],
@@ -70,11 +71,12 @@ ENDE = [None]          # wie der letzte Lauf endete: None oder SystemExit
 WIRFT = [False]        # soll der Versand scheitern?
 
 
-def falscher_versand(topic, titel, text, klick=None):
+def falscher_versand(topic, titel, text, klick=None, prio="low"):
     EREIGNISSE.append("sende")
     if WIRFT[0]:
         raise urllib.error.URLError("ntfy weg (Test)")
-    GESENDET.append({"topic": topic, "titel": titel, "klick": klick})
+    GESENDET.append({"topic": topic, "titel": titel, "klick": klick,
+                     "prio": prio})
 
 
 def falsches_warten(*a, **k):
@@ -86,7 +88,7 @@ def falsches_warten(*a, **k):
 AUSGABE = [""]         # was der letzte Lauf auf stdout schrieb
 
 
-def lauf(jetzt_iso, vorzustand=None, geheim=None):
+def lauf(jetzt_iso, vorzustand=None, geheim=None, tage=7):
     """Einen Erinnerungslauf fahren.  Rueckgabe: (Zahl Sendungen, Zustand).
 
     `geheim`: Inhalt einer konfig_geheim.json im Temp-Verzeichnis (str = roher
@@ -98,7 +100,7 @@ def lauf(jetzt_iso, vorzustand=None, geheim=None):
     os.makedirs(os.path.join(d, "daten"), exist_ok=True)
     kp = os.path.join(d, "konfig.json")
     with open(kp, "w") as f:
-        json.dump(TESTKONFIG, f)
+        json.dump(dict(TESTKONFIG, bewertung_tage_pro_woche=tage), f)
     zp = os.path.join(d, "daten", "zustand.json")
     schreibe(zp, vorzustand or {})
     if geheim is not None:
@@ -222,6 +224,40 @@ for bild, geh in (("Schluessel fehlt", {"ntfy_alarm": {"berlin": "x"}}),
            and "WARNUNG" in AUSGABE[0],
            "%s: Rueckfall auf das oeffentliche Topic mit Warnung, kein Absturz"
            % bild)
+
+print("\n9. T-0105: auffaellige Abende immer und normal laut, sonst Stichprobe")
+# Woche 24.-30.08.2026 (Mo-So), Tick 45 min nach Sonnenuntergang (~18:10 UTC).
+WOCHE = ["2026-08-%02d" % k for k in range(24, 31)]
+
+
+def woche(abend, alarm=False, tage=2):
+    """{Tag: (Prioritaet, gebuchter Grund)} einer Woche mit gleichem Wetter."""
+    aus = {}
+    for t in WOCHE:
+        vor = {"berlin": {"abende": {t: dict(abend)} if abend else {},
+                          "alarme": {t: {"p": 0.6}} if alarm else {}}}
+        n_, z_ = lauf(t + "T19:00", vor, tage=tage)
+        if n_:
+            aus[t] = (GESENDET[0]["prio"],
+                      z_["berlin"]["erinnerungen"][t]["grund"])
+    return aus
+
+
+ruhig = woche({"p": 0.0, "anteil_auffaellig": 0.36})
+pruefe(len(ruhig) == 2 and set(ruhig.values()) == {("low", "stichprobe")},
+       "gewoehnliche Woche: zwei leise Fragen (%s)" % ruhig)
+pruefe(woche(None) == ruhig, "ohne Prognose: dieselbe Stichprobe")
+w = woche({"p": 0.0, "anteil_auffaellig": 0.38})
+pruefe(len(w) == 7 and set(w.values()) == {("default", "auffaellig")},
+       "auffaellige Woche: jeden Abend, normale Prioritaet (%d)" % len(w))
+w = woche({"p": 0.5, "anteil_auffaellig": 0.0})
+pruefe(len(w) == 7 and set(w.values()) == {("default", "selten")},
+       "seltene Abende ebenso, auch genau auf der Schwelle (%d)" % len(w))
+w = woche({"p": 0.1, "anteil_auffaellig": 0.1}, alarm=True)
+pruefe(len(w) == 7 and set(w.values()) == {("default", "alarm")},
+       "Alarmabend, spaeter wieder unauffaellig: trotzdem gefragt (%d)" % len(w))
+w = woche({"p": 0.5}, tage=1)
+pruefe(len(w) == 7, "Eintrag ohne Memberanteil: die Schwelle allein genuegt")
 
 print("")
 if fehler:

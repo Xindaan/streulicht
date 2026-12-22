@@ -313,7 +313,7 @@ Maintainer selbst setzen muss.
 | `advektion` | semi-Lagrangesche Zeitinterpolation an/aus (siehe unten) |
 | `pass2_max_zellen` | Obergrenze fuer Pass 2 (Standard 200 = Betriebswert, `null` = kein Deckel); darueber rechnen die fernen Abende teilweise ohne Advektion, Logzeile `ACHTUNG Pass 2 GEDECKELT` |
 | `seiten_basis` | Basis-URL der ausgelieferten Seiten (Wurzel des `gh-pages`-Zweigs); daraus entstehen die Klickziele der Pushs und der Quittung |
-| `bewertung_tage_pro_woche` | an wie vielen Tagen je Woche die Erinnerung fragt (1 bis 7; 7, `0` oder fehlend = jeden Abend). Die Auswahl ist eine deterministische Wochenstichprobe (gleiche Woche, gleiche Tage); unter 7 sinkt die Zahl auswertbarer Abende proportional |
+| `bewertung_tage_pro_woche` | an wie vielen Tagen je Woche die Erinnerung an **gewoehnlichen** Abenden fragt (1 bis 7; 7, `0` oder fehlend = jeden Abend), leise. Die Auswahl ist eine deterministische Wochenstichprobe (gleiche Woche, gleiche Tage). Alarmabende und Abende der Stufe "auffaellig" oder "selten" werden unabhaengig davon immer gefragt, mit normaler Prioritaet (T-0105) |
 | `orte[]` | Name, Anzeigename, Koordinaten, Zeitzone, Bewertungs-Topic (oeffentlich, nur Eingang; Alarm- und Erinnerungs-Topic stehen als `ntfy_alarm` und `ntfy_erinnerung` je Ortsname in `konfig_geheim.json`) |
 | `faecher` | **abgeschafft** (T-0057, 23.08.2026): steht der Schluessel in `konfig.json`, bricht `alarm.py` mit einer Erklaerung ab, es warnt nicht nur |
 | `sicherung_ordner` | optional: Pfad (z. B. ein iCloud-Ordner), in den die Tagessicherung der Zustandsdatei ZUSAETZLICH kopiert wird (T-0081); der Ordner selbst wird angelegt, sein Elternordner muss existieren |
@@ -782,7 +782,7 @@ Holt `curl` die Seite gar nicht, liegt es an GitHub Pages.
 | `skripte/klimatologie.py` | Score ueber Jahre → Verteilung |
 | `skripte/auswertung.py` | Verteilung → s\*, Plot |
 | `skripte/abbruchtest.py` | Validierung gegen Fotoarchiv |
-| `skripte/erinnerung.py` | taegliche Bewertungsaufforderung (T-0021) |
+| `skripte/erinnerung.py` | Bewertungsaufforderung nach Sonnenuntergang: auffaellige Abende immer, sonst Wochenstichprobe (T-0021, T-0105) |
 | `skripte/bewertungen_holen.py` | holt die Noten vom ntfy-Topic in die Zustandsdatei (stuendlich) |
 | `skripte/bewertungsseite.py` | erzeugt `web/bewerten-<ort>.html` je Ort |
 | `skripte/seite.py` | erzeugt die Prognoseseite `web/index.html` |

@@ -226,7 +226,7 @@ def lauf_erinnerung(wirft_bei, vor_versand=None):
 
     reihe = []
 
-    def sende(topic, titel, text, klick=None):
+    def sende(topic, titel, text, klick=None, prio="low"):
         reihe.append(topic)
         if topic == wirft_bei:
             raise urllib.error.URLError("ntfy weg (Test)")

@@ -1,4 +1,4 @@
-"""T-0021: Bewertungsaufforderung an JEDEM Abend, unabhaengig vom Alarm.
+"""T-0021: Bewertungsaufforderung nach Sonnenuntergang, auch ohne Alarm.
 
 WARUM DAS DER WICHTIGSTE TEIL DES LIVEGANGS IST.  Wer nur nach einem Alarm
 bewertet, erzeugt genau die Falle, an der der erste Abbruchtest gescheitert
@@ -6,10 +6,6 @@ ist: eine Stichprobe ohne Negative.  Aus "an 14 % der Alarmabende war es
 schoen" laesst sich ohne Basisrate nichts folgern - vielleicht sind 14 % aller
 Abende schoen.  Erst die bewerteten NICHT-Alarmabende machen aus dem
 Rueckkanal eine Messung.
-
-Rechnung dazu: bei rund 9-18 Ausloesungen im Jahr liefert ein alarmgebundener
-Rueckkanal einstellig viele bewertete Abende pro Saison.  Taegliche
-Aufforderung liefert rund 245.  Derselbe Aufwand, Faktor 15.
 
 TAKTUNG.  Der launchd-Agent laeuft stuendlich; das Skript prueft selbst, ob der
 Sonnenuntergang gerade im Fenster liegt.  Grund: die Sonnenuntergangszeit
@@ -20,20 +16,28 @@ IDEMPOTENZ.  Je (Ort, Abend) hoechstens eine Aufforderung, vermerkt in
 daten/zustand.json.  Ein stuendlicher Tick darf also gefahrlos mehrfach ins
 Fenster fallen.
 
-STICHPROBE STATT TAEGLICH.  Wer nicht jeden Abend gefragt werden will, setzt
-`bewertung_tage_pro_woche` in konfig.json.  Die Auswahl ist deterministisch
-aus Datum und Ortsname gezogen - dieselbe Woche ergibt immer dieselben Tage,
-und die Auswahl ist damit nachvollziehbar statt zufaellig.  WICHTIG: das
-Ergebnis bleibt eine Zufallsstichprobe der Abende, NICHT eine Auswahl nach
-Wetter - sonst waere die Basisrate wieder verzerrt.
+WER GEFRAGT WIRD (T-0105, Entscheidung Maintainer 14.12.2026).  Die taegliche
+Frage mit Prioritaet "low" versiegte: November 1 Note, Dezember 0, und gerade
+die Alarmabende blieben unbewertet.  Seitdem zwei Schichten:
+
+  * Alarmabende und Abende der Stufe "auffaellig" oder "selten": immer, mit
+    normaler Prioritaet;
+  * alle uebrigen: `bewertung_tage_pro_woche` Tage je Woche, leise.  Die
+    Auswahl ist deterministisch aus Datum und Ortsname gezogen (`gezogen`),
+    also unabhaengig vom Wetter.
+
+AUSWERTUNG.  Die Noten zusammen sind damit KEINE Zufallsstichprobe der Abende
+mehr: auffaellige sind ueberzaehlt.  Innerhalb einer Schicht stimmt die
+Verteilung.  Wer eine Basisrate ueber alle Abende rechnet, gewichtet die
+Stichprobenabende mit 7 / `bewertung_tage_pro_woche`.  Darum steht der Grund je
+Aufforderung im Zustand (`erinnerungen[tag]["grund"]`).
 """
 import argparse
 import hashlib
 import json
 import os
 import sys
-import urllib.parse
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -42,6 +46,7 @@ from sonnen.geometrie import sonnenuntergang  # noqa: E402
 import logbuch  # noqa: E402
 from netz import warte_auf_netz  # noqa: E402
 from zustandsdatei import lade  # noqa: E402
+import stufen  # noqa: E402
 import versand  # noqa: E402
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -108,6 +113,24 @@ def gezogen(ort_name, tag, pro_woche):
     return wochentag in ordnung[:pro_woche]
 
 
+def immer_fragen(eintrag, tag, kfg):
+    """"alarm", "selten" oder "auffaellig", wenn dieser Abend immer gefragt wird.
+
+    None: ein gewoehnlicher Abend oder keine Prognose, dann entscheidet die
+    Wochenstichprobe.  Die Stufe ist dieselbe wie auf den Seiten
+    (stufen.stufe, letzter Lauf).  Ein Alarmabend zaehlt auch dann, wenn ein
+    spaeterer Lauf die Zahl wieder gesenkt hat - an ihm haengt die Trefferquote.
+    """
+    if tag in (eintrag.get("alarme") or {}):
+        return "alarm"
+    e = (eintrag.get("abende") or {}).get(tag) or {}
+    if e.get("p") is None:
+        return None
+    klasse = stufen.stufe(e["p"], e.get("anteil_auffaellig") or 0.0,
+                          kfg["schwelle_wahrscheinlichkeit"])[1]
+    return None if klasse == "unauffaellig" else klasse
+
+
 def erinnerungs_topic(ort, geheim):
     """(Topic, geheim?) fuer die Abenderinnerung dieses Orts.
 
@@ -124,9 +147,9 @@ def erinnerungs_topic(ort, geheim):
     return versand.topic_fuer(ort, geheim, "ntfy_erinnerung")
 
 
-def sende(topic, titel, text, klick=None):
+def sende(topic, titel, text, klick=None, prio="low"):
     # T-0090: eine Sendefunktion fuer beide Skripte (versand.py).
-    return versand.sende(topic, titel, text, "low", "sunny", klick)
+    return versand.sende(topic, titel, text, prio, "sunny", klick)
 
 
 def main():
@@ -186,7 +209,9 @@ def main():
         if str(tag) in erinnert:
             print("   %s %s: schon aufgefordert" % (ort["name"], tag))
             continue
-        if not gezogen(ort["name"], tag, kfg.get("bewertung_tage_pro_woche")):
+        grund = immer_fragen(eintrag, str(tag), kfg)
+        if not grund and not gezogen(ort["name"], tag,
+                                     kfg.get("bewertung_tage_pro_woche")):
             print("   %s %s: nicht in der Wochenstichprobe" % (ort["name"], tag))
             continue
 
@@ -212,8 +237,9 @@ def main():
             print("   WARNUNG %s: Erinnerung geht ueber das oeffentliche Topic "
                   "(ntfy_erinnerung fehlt in konfig_geheim.json)" % ort["name"])
         if a.trocken:
-            print("   [trocken] %s %s (+%.0f min): %s | %s"
-                  % (ort["name"], tag, d, text, klick or "kein Link"))
+            print("   [trocken] %s %s (+%.0f min, %s): %s | %s"
+                  % (ort["name"], tag, d, grund or "stichprobe", text,
+                     klick or "kein Link"))
             continue
         # T-0055, gleiche Klasse wie in alarm.py: ein Versandfehler darf die
         # Schleife nicht abbrechen.  Bei EINEM Ort war das folgenlos (nichts
@@ -237,8 +263,10 @@ def main():
         try:
             wie = versand.sende_einmal(
                 zpfad, ort["name"], "erinnerungen", str(tag),
-                lambda: sende(topic, titel, text, klick),
-                jetzt.isoformat(timespec="seconds"))
+                lambda: sende(topic, titel, text, klick,
+                              "default" if grund else "low"),
+                {"gesendet": jetzt.isoformat(timespec="seconds"),
+                 "grund": grund or "stichprobe"})
         except Exception as ex:
             print("   %s %s: Versand fehlgeschlagen (%s: %s) - nicht gebucht"
                   % (ort["name"], tag, type(ex).__name__, ex))
@@ -251,8 +279,8 @@ def main():
         erinnert[str(tag)] = jetzt.isoformat(timespec="seconds")
         gebucht.append((ort["name"], str(tag)))
         gesendet += 1
-        print("   %s %s: aufgefordert%s"
-              % (ort["name"], tag,
+        print("   %s %s: aufgefordert, %s%s"
+              % (ort["name"], tag, grund or "stichprobe",
                  " (nachgeholt, +%.0f min)" % d if nachgeholt else ""))
 
     # Gebucht ist schon beim Versand (versand.sende_einmal, T-0097).

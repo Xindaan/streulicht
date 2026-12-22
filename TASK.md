@@ -218,7 +218,14 @@ sieben hoechsten Vorhersagen ohne gueltige Note.
 - [x] Abenderinnerung kommt am Telefon an (Maintainer 14.12.2026).
 - [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): an "auffaellig"/"selten"-Abenden immer mit normaler
       Prioritaet fragen, sonst zwei Stichprobenabende je Woche (`gezogen`).
-- [ ] Umsetzen mit Test und Negativprobe.
+- [x] 22.12.2026: `erinnerung.immer_fragen()` - Alarmabende und Stufe
+      "auffaellig"/"selten" immer mit Prioritaet "default"; sonst zwei
+      Stichprobenabende je Woche (`bewertung_tage_pro_woche` 7 -> 2), weiter
+      "low". Der Grund steht je Aufforderung im Zustand, damit eine spaetere
+      Auswertung die Schichten gewichten kann. Test `test_erinnerung.py`
+      Abschnitt 9, Negativproben schlagen an.
+- [ ] OFFEN (Maintainer): reichen zwei Stichprobenabende fuer das
+      Erfolgskriterium? Vorlage `docs/entscheidungen-2026-12-22.md` Nr. 1.
 
 ### T-0106 Ballast abwerfen (Grundreview Abschnitt 3, 14.12.2026)
 - [ ] Analyse-Skripte ohne Betriebsbezug archivieren (~5.100 Zeilen + sonnen/-Helfer + Tests).
