@@ -17,7 +17,11 @@ gestubbt, formgleich wie Open-Meteo) und misst den ZUSTAND danach:
   e) der Nachhol-Tick auf demselben Modelllauf fragt wieder das Netz, statt
      die leeren Bloecke aus dem Cache zu lesen - und bucht dann;
   f) Modell umgestellt, Schwelle nicht (T-0072): Abbruch VOR jedem Abruf,
-     denn s* gilt nur fuer das Modell, aus dessen Klimatologie es stammt.
+     denn s* gilt nur fuer das Modell, aus dessen Klimatologie es stammt;
+  g) Handlauf zwischen 22 und 24 UTC (T-0092): Verlaufszeile, `laeufe` und
+     Archivname tragen denselben ORTSTAG;
+  h) `advektion: false` braucht keinen Wind: keiner wird geholt, sein Fehlen
+     bricht den Lauf nicht ab (T-0092).
 
 Alles in einem eigenen Temp-Verzeichnis (alarm.BASIS umgebogen), ohne Netz.
 
@@ -263,6 +267,33 @@ try:
     ex, log = lauf(b, Netz(gut))
     pruefe(ex is None and zustand(b)["berlin"].get("abende"),
            "Gegenprobe: mit Schwelle fuer dieses Modell laeuft er (%r)" % (ex,))
+
+    print("g) Handlauf nach 22 UTC: ein Lauftag, der Ortstag")
+    frueher = JETZT
+    JETZT = "2026-10-09T22:30"                  # 00:30 am 10.10. in Berlin
+    b = neue_basis()
+    basen.append(b)
+    ex, log = lauf(b, Netz(gut))
+    JETZT = frueher
+    e = zustand(b)["berlin"]
+    tage = {a["verlauf"][-1]["lauf"] for a in e["abende"].values()}
+    namen = [n for _, _, ns in os.walk(os.path.join(b, "daten", "archiv"))
+             for n in ns]
+    pruefe(ex is None and set(e["laeufe"]) == {"2026-10-10"},
+           "gebucht unter dem Ortstag (%s)" % sorted(e["laeufe"]))
+    pruefe(tage == {"2026-10-10"},
+           "die Verlaufszeilen nennen denselben Tag (%s)" % sorted(tage))
+    pruefe(len(namen) == 1 and namen[0].startswith("2026-10-10"),
+           "das Tagesarchiv auch (%s)" % namen)
+
+    print("h) advektion: false braucht keinen Wind")
+    b = neue_basis(advektion=False)
+    basen.append(b)
+    netz = Netz(ohne_wind)
+    ex, log = lauf(b, netz)
+    pruefe(ex is None and zustand(b)["berlin"].get("abende"),
+           "der Lauf rechnet Abende (%r)" % (ex,))
+    pruefe(not [u for u in netz.urls if "wind_" in u], "kein Windabruf")
 finally:
     for b in basen:
         shutil.rmtree(b, ignore_errors=True)

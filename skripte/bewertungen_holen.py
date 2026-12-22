@@ -20,7 +20,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(
@@ -126,18 +126,16 @@ def sonnenuntergang_vorbei(tag, ort, jetzt=None):
 
     Bewusst hier UND dort: die Seite kann veraltet sein, der Poller nicht.
     """
-    from sonnen.geometrie import sonnenuntergang
+    from sonnen.geometrie import untergang_utc
     if not isinstance(tag, str) or not _TAGFORM.fullmatch(tag):
         return False
     try:
         d = date.fromisoformat(tag)
     except ValueError:
         return False
-    std, _ = sonnenuntergang(d, ort["breite"], ort["laenge"])
-    if std is None:
+    su = untergang_utc(d, ort["breite"], ort["laenge"])
+    if su is None:
         return True                       # Polarnacht: nichts zu pruefen
-    su = (datetime.combine(d, time(0), timezone.utc)
-          + timedelta(hours=std))
     return su <= (jetzt or datetime.now(timezone.utc))
 
 

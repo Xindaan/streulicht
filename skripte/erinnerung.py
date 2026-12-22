@@ -9,8 +9,8 @@ Rueckkanal eine Messung.
 
 TAKTUNG.  Der launchd-Agent laeuft stuendlich; das Skript prueft selbst, ob der
 Sonnenuntergang gerade im Fenster liegt.  Grund: die Sonnenuntergangszeit
-wandert ueber das Jahr um mehr als vier Stunden, eine feste Uhrzeit passt
-hoechstens im Fruehling.
+wandert ueber das Jahr um mehr als fuenfeinhalb Stunden, eine feste Uhrzeit
+passt hoechstens im Fruehling.
 
 IDEMPOTENZ.  Je (Ort, Abend) hoechstens eine Aufforderung, vermerkt in
 daten/zustand.json.  Ein stuendlicher Tick darf also gefahrlos mehrfach ins
@@ -42,7 +42,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sonnen.geometrie import sonnenuntergang  # noqa: E402
+from sonnen.geometrie import untergang_utc  # noqa: E402
 import logbuch  # noqa: E402
 from netz import warte_auf_netz  # noqa: E402
 from zustandsdatei import lade  # noqa: E402
@@ -63,11 +63,9 @@ VERSATZ_MIN, FENSTER_MIN = 30, 75   # 75 statt 60: ein verspaeteter Tick
 
 def im_fenster(jetzt_utc, tag, breite, laenge):
     """Liegt jetzt im Aufforderungsfenster des Abends? (Minuten seit Start)"""
-    stunde, _ = sonnenuntergang(tag, breite, laenge)
-    if stunde is None:
+    su = untergang_utc(tag, breite, laenge)
+    if su is None:
         return None
-    su = datetime.combine(tag, datetime.min.time(), tzinfo=timezone.utc) \
-        + timedelta(hours=stunde)
     start = su + timedelta(minutes=VERSATZ_MIN)
     d = (jetzt_utc - start).total_seconds() / 60.0
     return d if 0 <= d <= FENSTER_MIN else None
@@ -88,11 +86,9 @@ def verstrichen(jetzt_utc, tag, breite, laenge):
     Aufforderung um 23:30 ist weniger wert als eine um 21:00 - aber
     unvergleichlich mehr wert als keine.
     """
-    stunde, _ = sonnenuntergang(tag, breite, laenge)
-    if stunde is None:
+    su = untergang_utc(tag, breite, laenge)
+    if su is None:
         return None
-    su = datetime.combine(tag, datetime.min.time(), tzinfo=timezone.utc) \
-        + timedelta(hours=stunde)
     d = (jetzt_utc - (su + timedelta(minutes=VERSATZ_MIN))).total_seconds() / 60.0
     return d if d > FENSTER_MIN else None
 

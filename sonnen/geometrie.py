@@ -16,7 +16,8 @@ Tangentendistanzen bleiben im selben 60-km-Stuetzintervall des Faechers
 Bei bodennahen Inversionen kann die Refraktion deutlich staerker sein.
 """
 import math
-from datetime import date as _date
+from datetime import date as _date, datetime as _datetime, \
+    timedelta as _timedelta, timezone as _timezone
 
 R_ERDE_KM = 6371.0
 R_EFF_KM = 4.0 / 3.0 * R_ERDE_KM  # 8494.7 km, Standardrefraktion
@@ -74,6 +75,15 @@ def sonnenuntergang(tag: _date, breite: float, laenge: float):
     cos_a = max(-1.0, min(1.0, cos_a))
     azimut = 360.0 - math.degrees(math.acos(cos_a))  # Nachmittag
     return (minuten / 60.0) % 24.0, azimut
+
+
+def untergang_utc(tag: _date, breite: float, laenge: float):
+    """Sonnenuntergang als UTC-Zeitpunkt (datetime), None bei Polartag/-nacht."""
+    stunde, _ = sonnenuntergang(tag, breite, laenge)
+    if stunde is None:
+        return None
+    return (_datetime(tag.year, tag.month, tag.day, tzinfo=_timezone.utc)
+            + _timedelta(hours=stunde))
 
 
 def zielpunkt(breite: float, laenge: float, azimut: float, distanz_km: float):

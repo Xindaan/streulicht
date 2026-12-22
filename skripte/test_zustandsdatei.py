@@ -13,6 +13,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import zustandsdatei  # noqa: E402
 from zustandsdatei import schreibe  # noqa: E402
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -92,6 +93,24 @@ with tempfile.TemporaryDirectory() as d:
     tief = os.path.join(d, "neu", "tiefer", "zustand.json")
     schreibe(tief, {"a": 1})
     ok(os.path.exists(tief), "fehlendes Verzeichnis wird angelegt")
+
+print("\n1b. Zwei Schreiber zugleich, ohne Sperre (T-0092)")
+with tempfile.TemporaryDirectory() as d:
+    p = os.path.join(d, "archiv.json")
+
+    def dazwischen(f):
+        """Waehrend A noch schreibt, schreibt B dieselbe Datei komplett."""
+        schreibe(p, {"von": "B"})
+        f.write('{"von": "A"}')
+    try:
+        zustandsdatei._atomar(p, dazwischen)
+        fehler_ = None
+    except OSError as ex:
+        fehler_ = ex
+    ok(fehler_ is None, "A scheitert nicht an der tmp-Datei von B (%r)" % fehler_)
+    with open(p) as f:
+        ok(json.load(f) == {"von": "A"}, "der letzte Schreiber gewinnt, ganz")
+    ok(os.listdir(d) == ["archiv.json"], "keine Reste (%s)" % os.listdir(d))
 
 print("\n2. Abbruch mitten im Schreibvorgang (echtes SIGKILL)")
 with tempfile.TemporaryDirectory() as d:

@@ -3,7 +3,8 @@ am Tag (Vormittag und rund 3 h vor Sonnenuntergang, siehe `laufziele`).
 
 Ablauf je Ort:
   1. Fanpunkte fuer jeden Vorlaufabend aus dem Sonnenuntergangsazimut.
-  2. Pass 1 - Bewoelkung und Wind an den Fanpunkten, native 3-h-Schritte.
+  2. Pass 1 - Bewoelkung an den Fanpunkten, Wind nur am Ort, native
+     3-h-Schritte.
   3. Advektionsversatz je Schicht und Abend aus dem Ensemble-MITTELwind.
   4. Pass 2 - Bewoelkung an den versetzten Punkten.
   5. Score je Member, p = Anteil der Member ueber s*.
@@ -47,13 +48,13 @@ from datetime import time as dtzeit
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from sonnen.geometrie import sonnenuntergang, zielpunkt  # noqa: E402
+from sonnen.geometrie import sonnenuntergang, untergang_utc, zielpunkt  # noqa: E402
 import sonnen.score as sc  # noqa: E402
 from sonnen.score import score  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import logbuch  # noqa: E402
 from netz import warte_auf_netz  # noqa: E402
-from zustandsdatei import aktualisiere, schreibe  # noqa: E402
+from zustandsdatei import aktualisiere, lade, schreibe  # noqa: E402
 import versand  # noqa: E402
 import stufen  # noqa: E402
 
@@ -768,14 +769,16 @@ def lauf_ort(ort, kfg, jetzt):
           % (len(fan_zellen), len(wolken)))
     feld = abfrage(fan_zellen, wolken, kfg["modell"], tage)
     heim = zelle(breite, laenge)
-    melde("   Wind: 1 Zelle (%d Variablen)" % len(winde))
-    feld[heim].update(abfrage({heim}, winde, kfg["modell"], tage)[heim])
+    mit_wind = kfg.get("advektion", True)      # sonst liest ihn niemand
+    if mit_wind:
+        melde("   Wind: 1 Zelle (%d Variablen)" % len(winde))
+        feld[heim].update(abfrage({heim}, winde, kfg["modell"], tage)[heim])
     zeiten = feld[next(iter(feld))]["time"]
     mem = member_liste(feld[next(iter(feld))])
     # Gegenprobe: ohne Wind am Ort waere der Advektionsversatz still null,
     # und der Lauf saehe trotzdem erfolgreich aus.
     fehlend = [v for v in winde if not any(k.startswith(v) for k in feld[heim])]
-    if fehlend:
+    if mit_wind and fehlend:
         raise SystemExit("Wind am Ort fehlt: %s" % ", ".join(fehlend))
     LAST["member"] = len(mem)
     melde("   %d Member, %d native Schritte" % (len(mem), len(zeiten)))
@@ -918,22 +921,22 @@ def lauf_ort(ort, kfg, jetzt):
                   % (t, v["n_member_gesamt"] - v["n_member"],
                      v["n_member_gesamt"]), flush=True)
 
-        besterdet = v["detail"]
+        mediandet = v["detail"]
         ergebnisse[str(t)] = {
             "p": v["p"], "median": v["median"], "stunde_utc": info["stunde"],
             "azimut": info["azimut"], "dt_h": info["dt_h"],
-            "schirm": besterdet["schirm"] if besterdet else None,
-            "A": besterdet["A"] if besterdet else None,
-            "sicht": besterdet["sicht"] if besterdet else None,
-            "weg": besterdet["weg"] if besterdet else None,
+            "schirm": mediandet["schirm"] if mediandet else None,
+            "A": mediandet["A"] if mediandet else None,
+            "sicht": mediandet["sicht"] if mediandet else None,
+            "weg": mediandet["weg"] if mediandet else None,
             # Die Segmentliste des besten Members: (d_nah, d_fern, Schichten,
             # Bedeckung).  Der Vertikalschnitt zeichnet damit die ECHTE
             # Transmission je Ring, statt sie aus dem Medianfeld nachzurechnen -
             # letzteres ist fuer das Bild vertretbar, aber es ist eine zweite
             # Rechnung neben der, die den Score gemacht hat.
             "segmente": [[a, b, list(sch), c]
-                         for a, b, sch, c in (besterdet["segmente"]
-                                              if besterdet else [])],
+                         for a, b, sch, c in (mediandet["segmente"]
+                                              if mediandet else [])],
             "n_member": v["n_member"], "n_member_gesamt": v["n_member_gesamt"],
             # T-0084: Anteil der Member im obersten Fuenftel (Stufe
             # "auffaellig"); fehlt, wenn die Klimatologie nicht lesbar war -
@@ -1166,9 +1169,8 @@ def laufziele(jetzt, kfg, ort):
     hh, mm = (kfg.get("lauf_morgens_utc") or "09:20").split(":")
     aus.append(("morgens",
                 datetime.combine(tag, dtzeit(int(hh), int(mm)), timezone.utc)))
-    std, _ = sonnenuntergang(tag, ort["breite"], ort["laenge"])
-    if std is not None:
-        su = datetime.combine(tag, dtzeit(0), timezone.utc) + timedelta(hours=std)
+    su = untergang_utc(tag, ort["breite"], ort["laenge"])
+    if su is not None:
         aus.append(("abends",
                     su - timedelta(hours=kfg.get("lauf_vorlauf_stunden", 3))))
     return tag, aus
@@ -1237,9 +1239,7 @@ def im_laufenster(jetzt, kfg, ort, zustand):
         for name, ziel in ziele:
             if name != "abends" or jetzt <= ziel + halb:
                 continue
-            std, _ = sonnenuntergang(tag, ort["breite"], ort["laenge"])
-            su = (datetime.combine(tag, dtzeit(0), timezone.utc)
-                  + timedelta(hours=std)) if std is not None else None
+            su = untergang_utc(tag, ort["breite"], ort["laenge"])
             if su and jetzt < su:
                 return "abends", ("nachgeholt (Fenster verpasst, noch %.1f h "
                                   "bis Sonnenuntergang)"
@@ -1358,10 +1358,7 @@ def _main():
     if falsch:
         raise SystemExit(falsch)
     zpfad = os.path.join(BASIS, "daten", "zustand.json")
-    zustand = {}
-    if os.path.exists(zpfad):
-        with open(zpfad) as f:
-            zustand = json.load(f)
+    zustand = lade(zpfad)
 
     jetzt = versand.jetzt_aus(a.jetzt)      # T-0090: Offset umrechnen
     archive = {}                      # je Ort die Abende fuers Tagesarchiv
@@ -1479,7 +1476,6 @@ def _main():
 
         for tag in sorted(erg):
             e = erg[tag]
-            alt = eintrag["abende"].get(tag, {})
             # T-0022: den GANZEN Prognosestand je Lauf festhalten, nicht nur p.
             # Vorher stand hier {"lauf", "p"}; Median, Schirm, A, sicht, weg und
             # die Memberzahl wurden beim naechsten Lauf ueberschrieben.  Nach
@@ -1492,10 +1488,10 @@ def _main():
                  # blaehen die Zustandsdatei, und fuer die Rueckschau
                  # zaehlen die Terme, nicht das Rohfeld.
                  if k not in ("verlauf", "bewertung", "feld", "member")},
-                # Der Tag des LAUFS, aus `jetzt` - nicht aus der Systemuhr.
-                # Sonst traegt ein Lauf mit --jetzt eine Verlaufszeile mit
-                # dem echten Datum und ist im Nachhinein nicht zuzuordnen.
-                lauf=str(jetzt.date()))
+                # Der ORTSTAG des Laufs, aus `jetzt` - nicht aus der
+                # Systemuhr (--jetzt) und nicht in UTC (T-0092): `laeufe`,
+                # Archivname und `nachsenden` rechnen mit demselben Tag.
+                lauf=str(heute))
             archiv_abende[tag] = {
                 k: e[k] for k in ("p", "median", "stunde_utc", "azimut",
                                   "dt_h", "schirm", "A", "sicht", "weg",

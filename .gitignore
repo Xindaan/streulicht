@@ -17,6 +17,7 @@ web/index.html
 # web/bewerten.html (Vorlage) und die Generatoren in skripte/.
 web/bewerten-*.html
 web/bisher.html
+web/.*.tmp
 
 # Zugangsdaten. NIE committen.
 # Am 15.08.2026 hatte ich behauptet, dieser Eintrag stehe hier - er stand

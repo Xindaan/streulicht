@@ -372,7 +372,7 @@ Fassungen bytegleich (gemessen), also nur Dopplung. Test
 - [x] `alarm.py:1406`, `:1447`, `:1518`, `:1538`: `setdefault` greift nur,
       wenn der Ort ganz fehlt; ein Ortseintrag ohne `alarme` gaebe KeyError.
 
-### T-0091 Push-Pfad: Guard laesst bei technischem Fehler durch, Auslieferung ohne Prognoseseite (21.11.2026)
+### T-0091 Push-Pfad: Guard laesst bei technischem Fehler durch, Auslieferung ohne Prognoseseite (21.11.2026) -- **ERLEDIGT 22.12.2026**
 - [x] Erledigt 21.11.2026 (e2deb7b): der Guard verweigert, sobald eine
       Pruefung technisch scheitert (grep/git grep >= 2, rev-list, log,
       ls-tree, diff-tree); Test `skripte/test_push_guard.py` gegen einen
@@ -386,7 +386,10 @@ Fassungen bytegleich (gemessen), also nur Dopplung. Test
       (`:50`, `:57`): schlaegt die Bereichsbestimmung fehl, wird nichts
       geprueft. Akzeptanz: Guard mit `LM_HART_RE='('` gegen einen
       Wegwerf-Remote verweigert den Push.
-- [ ] `tools/public_push_guard.sh:85-91`, `:109`: je Commit der ganze Baum
+- [x] Geschlossen 22.12.2026, bleibt so: ein ganzer Baum kostet 28 ms je
+      Commit und Suche (115 Dateien, gemessen), und der Vollscan findet auch
+      Marker, die erst spaeter in die Liste kamen. Befund war:
+      `tools/public_push_guard.sh:85-91`, `:109`: je Commit der ganze Baum
       statt des Diffs; Aufwand waechst mit Commits x Dateien.
 - [x] Erledigt 08.12.2026: kein Push ohne `index.html`, `bisher.html` und
       eine `bewerten-*.html`; Fingerabdruck mit Name+Laenge, Stempel atomar;
@@ -405,7 +408,7 @@ Fassungen bytegleich (gemessen), also nur Dopplung. Test
       alle 10 Minuten (`betrieb/...seite.plist`, 144 Termine), `:48` sagt es
       richtig.
 
-### T-0092 Alarmkern: Deckel 320 gegen 200, UTC- gegen Ortsdatum, Dopplungen (21.11.2026)
+### T-0092 Alarmkern: Deckel 320 gegen 200, UTC- gegen Ortsdatum, Dopplungen (21.11.2026) -- **ERLEDIGT 22.12.2026**
 - [x] Erledigt 21.11.2026 (924720a): Rueckfall 200 = Betriebswert,
       Kommentar mit der Kontingentrechnung; `test_kontingent` prueft
       Rueckfall gegen `konfig.json`. Befund war:
@@ -415,26 +418,40 @@ Fassungen bytegleich (gemessen), also nur Dopplung. Test
       (`konfig.json:16-17`). Faellt der Schluessel weg, gilt still 320.
       Entscheidung: Default und Begruendung an 200 angleichen oder den
       Rueckfall streichen.
-- [ ] `alarm.py:707`, `:1428` (UTC-Datum) gegen `:1071`, `:1495`, `:1517`
+- [x] Erledigt 22.12.2026: die Verlaufszeile traegt den Ortstag wie `laeufe`,
+      Archivname und `nachsenden` (`test_ausfall.py` g). Die Abendliste
+      beginnt weiter am UTC-Tag, weil der Abruf dort beginnt; ein Handlauf
+      zwischen 22 und 24 UTC rechnet deshalb einen Abend weniger voraus.
+      Befund war: `alarm.py:707`, `:1428` (UTC-Datum) gegen `:1071`, `:1495`, `:1517`
       (Ortsdatum): Abendliste und Verlaufszeile gegen `laeufe` und Archivname.
       Zwischen 22:00 und 24:00 UTC meinen beide verschiedene Tage; ob ein
       Lauffenster dort liegen kann, ist nicht gemessen. Einordnung 21.11.
       (nur aus der Konfig gelesen, nicht im Log gemessen): fuer Berlin liegt
       kein geplantes Fenster dort (Abendlauf ~3 h vor Sonnenuntergang,
       Vormittag 09:20 UTC, Nachtlauf nie vor 00 UTC); ein Handlauf kann.
-- [ ] `alarm.py:776-784`: der Wind wird immer geholt und sein Fehlen bricht
+- [x] Erledigt 22.12.2026 (`test_ausfall.py` h). Befund war:
+      `alarm.py:776-784`: der Wind wird immer geholt und sein Fehlen bricht
       immer ab, auch bei `advektion: false`.
-- [ ] Dopplungen: Faecherpunkte `alarm.py:740-745` und
+- [x] Erledigt 22.12.2026: Sonnenuntergang als Zeitpunkt steht einmal in
+      `sonnen/geometrie.untergang_utc` (Alarm, Erinnerung, Notenabruf), der
+      Alarm liest den Zustand ueber `zustandsdatei.lade`. Bewusst belassen:
+      Faecherpunkte in `alarm.py` (braucht die Koordinaten je Schluessel) und
+      der eigene Schreibweg in `sicherung.py` (kopiert Bytes, Rechte 0600).
+      Befund war: Dopplungen: Faecherpunkte `alarm.py:740-745` und
       `sonnen/score_niveaus.py:212-217` neben `sonnen/score.py:87-97`;
       Sonnenuntergang als UTC-Zeitpunkt siebenmal (`alarm.py:733`,
       `:792-793`, `:1078`, `:1196-1197`, `erinnerung.py:65-66`, `:90-91`,
       `bewertungen_holen.py:127-128`); Zustand lesen `alarm.py:1297-1300`
       neben `zustandsdatei.lade`; atomar schreiben `sicherung.py:49-64` ohne
       Verzeichnis-fsync neben `zustandsdatei.py:33-64`.
-- [ ] `zustandsdatei.py:44`: fester tmp-Name; Archiv (`alarm.py:174`) und
+- [x] Erledigt 22.12.2026, Verdacht bestaetigt: mit festem Namen scheitert der
+      erste Schreiber mit FileNotFoundError, sobald ein zweiter dazwischen
+      fertig wird. Jetzt eigener Name je Schreibvorgang
+      (`test_zustandsdatei.py` 1b). Befund war:
+      `zustandsdatei.py:44`: fester tmp-Name; Archiv (`alarm.py:174`) und
       Blockcache (`:520`) schreiben ohne Sperre - zwei gleichzeitige Laeufe
       teilen sich die tmp-Datei (Verdacht, nicht reproduziert).
-- [ ] Kommentare in `alarm.py`, die dem Code widersprechen: `:6` (Wind "an den
+- [x] Erledigt 22.12.2026. Befund war: Kommentare in `alarm.py`, die dem Code widersprechen: `:6` (Wind "an den
       Fanpunkten", geholt wird nur die Heimatzelle `:748-777`), `:926`/`:934`
       ("bester Member", seit T-0064 der Median `:576-588`), `:1412`
       (`alt = ...` wird nie gelesen); `erinnerung.py:15-16` ("vier Stunden"

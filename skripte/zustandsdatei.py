@@ -27,6 +27,7 @@ Verzeichniseintrag fehlen, obwohl der Inhalt geschrieben ist.
 import fcntl
 import json
 import os
+import uuid
 from contextlib import contextmanager
 
 
@@ -41,7 +42,11 @@ def _atomar(pfad, schreiber, **offen):
     # Die temporaere Datei MUSS im selben Verzeichnis liegen: os.replace ist
     # nur innerhalb eines Dateisystems atomar, ueber Grenzen hinweg faellt es
     # auf Kopieren zurueck - und dann ist das Fenster wieder da.
-    tmp = os.path.join(ordner, ".%s.tmp" % os.path.basename(pfad))
+    # Der Name ist je Schreibvorgang ein eigener (T-0092): Archiv und
+    # Blockcache schreiben ohne Sperre.  Teilten sich zwei Laeufe die
+    # tmp-Datei, zoege der erste sie dem zweiten unter den Fuessen weg.
+    tmp = os.path.join(ordner, ".%s.%s.tmp" % (os.path.basename(pfad),
+                                               uuid.uuid4().hex[:8]))
     try:
         with open(tmp, "w", **offen) as f:
             schreiber(f)
