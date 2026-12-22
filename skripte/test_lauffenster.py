@@ -199,6 +199,8 @@ def main():
            "Dezember, Vortag ohne Lauf: der Vormittagslauf springt ein")
     pruefe(vormittag(dez, {"morgens": "x"}) == "morgens",
            "Dezember, Vortag nur vormittags gerechnet: ebenso")
+    pruefe(vormittag(dez, {"vonhand": "x"}) == "morgens",
+           "Dezember, Vortag nur ein Handlauf: ebenso")
     pruefe(vormittag(dt.date(2026, 10, 10), beide) == "morgens"
            and vormittag(dt.date(2027, 2, 1), beide) == "morgens",
            "Oktober und Februar: Vormittagslauf wie immer")

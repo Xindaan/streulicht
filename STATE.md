@@ -20,7 +20,7 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
   `betrieb/*.plist`, Interpreter `.venv/bin/python3`) plus GitHub-Action
   `.github/workflows/waechter.yml` (alle 6 h). Modell `ecmwf_ifs025`.
 - Pruefung: `.claude/skills/verify` (ein Befehl, ~40 s, ohne Netz, ohne Push).
-  Teststand 22.12.: 871 Python-Pruefungen in 28 Dateien + 64 JS gruen.
+  Teststand 22.12.: 873 Python-Pruefungen in 28 Dateien + 64 JS gruen.
 - Grundreview 14.12. umgesetzt (T-0100, T-0102 bis T-0107): Bilanzseite rechnet,
   Alarm hoerbar erst am Tag selbst (davor leise Tendenz), Noten an auffaelligen
   Abenden immer erfragt, Nachtlauf weg, Vormittagslauf ruht November bis Januar.
@@ -51,10 +51,10 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
 
 ## Next actions
 
-0. VOR DEM MERGE von `claude/grundreview-t0102-t0107-e38941`: Agent `gate` ueber
-   `fe6e422..4a5ea2f` (Push, Versand, Lauffenster, Bilanz) neu starten; der Lauf
-   vom 22.12. wurde ohne Ergebnis angehalten (5-h-Limit). Danach Befunde
-   beheben, `verify`, Abschlussbericht mit den Schritten nach dem Merge.
+0. Merge von `claude/grundreview-t0102-t0107-e38941`; Gate vom 22.12. ohne
+   blockierenden Befund. Unmittelbar davor pruefen: unter `alarme` in
+   `daten/zustand.json` steht kein Abend, der vor seinem Tag gebucht wurde
+   (der neue Code hielte ihn fuer schon gemeldet). Stand 22.12.: keiner.
 1. T-0105: Antwort zu Vorlage 1 eintragen, Kriterium oben anpassen.
 2. T-0093: Widersprueche der Seiten als Vorlage aufbereiten.
 3. T-0095: getrackter Testdatensatz, damit die Tests ohne Betriebsdaten laufen.

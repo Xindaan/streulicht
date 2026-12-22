@@ -111,6 +111,19 @@ with tempfile.TemporaryDirectory() as d:
     with open(p) as f:
         ok(json.load(f) == {"von": "A"}, "der letzte Schreiber gewinnt, ganz")
     ok(os.listdir(d) == ["archiv.json"], "keine Reste (%s)" % os.listdir(d))
+    # Reste harter Abbrueche: alte weg, frische (paralleler Lauf) und
+    # die anderer Dateien bleiben.
+    alt, frisch, fremd = (os.path.join(d, n) for n in (
+        ".archiv.json.aaaaaaaa.tmp", ".archiv.json.bbbbbbbb.tmp",
+        ".andere.json.cccccccc.tmp"))
+    for n in (alt, frisch, fremd):
+        open(n, "w").close()
+    for n in (alt, fremd):
+        os.utime(n, (1e9, 1e9))
+    schreibe(p, {"von": "C"})
+    ok([os.path.exists(n) for n in (alt, frisch, fremd)]
+       == [False, True, True],
+       "alter Rest geraeumt, frischer und fremder nicht angefasst")
 
 print("\n2. Abbruch mitten im Schreibvorgang (echtes SIGKILL)")
 with tempfile.TemporaryDirectory() as d:

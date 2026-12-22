@@ -1195,8 +1195,7 @@ def vormittag_pausiert(kfg, ort, zustand, tag):
     stuende die Seite bis zum Nachmittag auf Zahlen vom Vortag oder aelter.
     """
     return (tag.month in (kfg.get("lauf_morgens_pause_monate") or ())
-            and bool(gelaufen(zustand, ort, tag - timedelta(days=1))
-                     - {"morgens"}))
+            and "abends" in gelaufen(zustand, ort, tag - timedelta(days=1)))
 
 
 def im_laufenster(jetzt, kfg, ort, zustand):

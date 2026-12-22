@@ -765,6 +765,12 @@ bei Vorlauf >= 1 sperrt den Abend fuer jeden spaeteren Push.
       Feb und Okt bis 4,4 h). Preis: ein Alarm kommt dann erst rund 2,5 h vor
       Sonnenuntergang statt 5,5 h (so am 18.12.). Test `test_lauffenster.py`
       Abschnitt 2 und 8.
+- [x] Gate 22.12.2026 ueber `fe6e422..4a5ea2f`: nichts blockierend. Behoben:
+      ein Handlauf am Vortag zaehlt nicht mehr als Abendlauf
+      (`vormittag_pausiert`), alte tmp-Reste harter Abbrueche werden beim
+      naechsten Schreiben geraeumt, zwei Textstellen. Bleibt so: in den
+      Pausenmonaten meldet der Waechter schon einen einzelnen ausgefallenen
+      Abendlauf (Grenze 30 h unveraendert).
 
 ### T-0100 Nachtlauf teilt nie den Cache mit dem Vormittagslauf (14.12.2026) -- **ERLEDIGT 22.12.2026** (Nachtlauf gestrichen, T-0106)
 Aus T-0088 (Nachzaehlung zu T-0087). 09.10.-14.12.: 18z des Vortags erst ab

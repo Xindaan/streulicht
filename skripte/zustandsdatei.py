@@ -26,9 +26,30 @@ Verzeichniseintrag fehlen, obwohl der Inhalt geschrieben ist.
 """
 import fcntl
 import json
+import glob
 import os
+import time
 import uuid
 from contextlib import contextmanager
+
+
+REST_ALTER_S = 3600           # so alt ist kein laufender Schreibvorgang mehr
+
+
+def _raeume_reste(ordner, name):
+    """tmp-Dateien frueherer, hart abgebrochener Schreibvorgaenge loeschen.
+
+    SIGTERM und SIGKILL laufen nicht durch den except-Zweig von _atomar().
+    Nur Reste DIESER Zieldatei und nur alte: ein paralleler Lauf schreibt
+    vielleicht gerade in seine.
+    """
+    for rest in glob.glob(os.path.join(glob.escape(ordner),
+                                       "." + glob.escape(name) + ".*.tmp")):
+        try:
+            if time.time() - os.path.getmtime(rest) > REST_ALTER_S:
+                os.unlink(rest)
+        except OSError:
+            pass                  # schon weg: ein anderer Lauf war schneller
 
 
 def _atomar(pfad, schreiber, **offen):
@@ -47,6 +68,7 @@ def _atomar(pfad, schreiber, **offen):
     # tmp-Datei, zoege der erste sie dem zweiten unter den Fuessen weg.
     tmp = os.path.join(ordner, ".%s.%s.tmp" % (os.path.basename(pfad),
                                                uuid.uuid4().hex[:8]))
+    _raeume_reste(ordner, os.path.basename(pfad))
     try:
         with open(tmp, "w", **offen) as f:
             schreiber(f)

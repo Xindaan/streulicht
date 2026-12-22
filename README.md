@@ -301,7 +301,7 @@ Maintainer selbst setzen muss.
 | `vorlauf_tage` | wie weit voraus gerechnet wird |
 | `lauf_vorlauf_stunden` | der Abendlauf rechnet so viele Stunden vor Sonnenuntergang (Standard 3, siehe "Warum der Alarm sonnenuntergangsrelativ laeuft") |
 | `lauf_fenster_min` | Breite des Fensters um jedes Laufziel, in dem der stuendliche Tick rechnet (Standard 60) |
-| `lauf_morgens_utc` | Zeit des Vormittagslaufs in UTC als `"HH:MM"` (Standard `09:20`); der Lauf schickt keinen zweiten Push, er frischt nur die Seite auf |
+| `lauf_morgens_utc` | Zeit des Vormittagslaufs in UTC als `"HH:MM"` (Standard `09:20`); der Lauf frischt die Seite auf und sendet den Alarm, wenn er den Abend als erster ueber der Schwelle sieht |
 | `lauf_morgens_pause_monate` | Monate ohne Vormittagslauf (Standard keine, Betriebswert `[11, 12, 1]`); er rechnet dort nur, wenn der Abendlauf des Vortags ausfiel |
 | `advektion` | semi-Lagrangesche Zeitinterpolation an/aus (siehe unten) |
 | `pass2_max_zellen` | Obergrenze fuer Pass 2 (Standard 200 = Betriebswert, `null` = kein Deckel); darueber rechnen die fernen Abende teilweise ohne Advektion, Logzeile `ACHTUNG Pass 2 GEDECKELT` |
@@ -501,7 +501,9 @@ November an 24 von 28 und im Dezember an 21 von 21 Tagen den 00z.
 **Winterpause (T-0106).** Von November bis Januar folgt der Abendlauf nur 2,5
 bis 3,5 h auf den Vormittagslauf. Der entfaellt dann
 (`lauf_morgens_pause_monate`), das spart einen vollen Abruf am Tag. Fiel der
-Abendlauf des Vortags aus, rechnet er trotzdem.
+Abendlauf des Vortags aus, rechnet er trotzdem. In diesen Monaten meldet der
+Waechter (Grenze 30 h) schon einen einzelnen ausgefallenen Abendlauf; sonst
+faengt der Vormittagslauf ihn vorher ab.
 
 **Je Abend hoechstens zwei Meldungen (T-0104).** An den Tagen davor geht
 hoechstens eine **Tendenz** raus, Titel "Tendenz Berlin", ntfy-Prioritaet
