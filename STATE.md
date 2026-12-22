@@ -51,6 +51,10 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
 
 ## Next actions
 
+0. VOR DEM MERGE von `claude/grundreview-t0102-t0107-e38941`: Agent `gate` ueber
+   `fe6e422..4a5ea2f` (Push, Versand, Lauffenster, Bilanz) neu starten; der Lauf
+   vom 22.12. wurde ohne Ergebnis angehalten (5-h-Limit). Danach Befunde
+   beheben, `verify`, Abschlussbericht mit den Schritten nach dem Merge.
 1. T-0105: Antwort zu Vorlage 1 eintragen, Kriterium oben anpassen.
 2. T-0093: Widersprueche der Seiten als Vorlage aufbereiten.
 3. T-0095: getrackter Testdatensatz, damit die Tests ohne Betriebsdaten laufen.
