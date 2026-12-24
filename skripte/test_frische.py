@@ -19,15 +19,12 @@ Kein Netz; die echte Seite in web/ wird nicht angefasst.
 
 Lauf:  .venv/bin/python3 skripte/test_frische.py      (braucht node)
 """
-import contextlib
-import io
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
-import tempfile
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -36,6 +33,7 @@ sys.path.insert(0, os.path.join(BASIS, "skripte"))
 sys.path.insert(0, BASIS)
 
 import seite  # noqa: E402
+import testdaten  # noqa: E402
 import waechter  # noqa: E402
 
 fehler = []
@@ -77,40 +75,16 @@ print("b) seite.main() baut echte Seiten")
 
 
 def basis_mit(geholt):
-    d = tempfile.mkdtemp(prefix="frische_")
-    os.makedirs(os.path.join(d, "daten"))
-    os.makedirs(os.path.join(d, "web"))
-    shutil.copy(os.path.join(BASIS, "konfig.json"), d)
-    shutil.copy(os.path.join(BASIS, "daten", "score_berlin_g0.5_2022_2025.json"),
-                os.path.join(d, "daten"))
-    heute = date.today()
-    abende = {}
-    for k in range(1, 4):            # kuenftige Abende, damit die Seite baut
-        t = (heute + timedelta(days=k)).isoformat()
-        abende[t] = {"p": 0.2 * k, "median": 0.3, "stunde_utc": 16.5,
-                     "azimut": 255.0, "dt_h": 12.0 + 24 * k, "schirm": "mid",
-                     "A": 0.5, "sicht": 0.5, "weg": 0.5, "n_member": 51,
-                     "n_member_gesamt": 51, "bewertung": None,
-                     "verlauf": [{"lauf": geholt[:10], "p": 0.2 * k}]}
-    z = {"berlin": {"abende": abende, "alarme": {}, "laeufe": {},
-                    "stand": {"geholt": geholt,
-                              "modelllauf": geholt[:11] + "00:00+00:00",
-                              "fenster": "abend"}}}
-    with open(os.path.join(d, "daten", "zustand.json"), "w") as f:
-        json.dump(z, f)
-    return d
+    heute = date.today()                 # kuenftige Abende, damit die Seite baut
+    return testdaten.basis(testdaten.zustand(
+        {(heute + timedelta(days=k)).isoformat():
+         testdaten.abend(0.2 * k, geholt[:10], k) for k in range(1, 4)},
+        geholt))
 
 
 def baue(d):
-    alt = (seite.BASIS, sys.argv)
-    seite.BASIS = d
-    sys.argv = ["seite.py", "--konfig", os.path.join(d, "konfig.json")]
-    try:
-        with contextlib.redirect_stdout(io.StringIO()):
-            seite.main()
-    finally:
-        seite.BASIS, sys.argv = alt
-    return open(os.path.join(d, "web", "index.html"), encoding="utf-8").read()
+    testdaten.baue(seite, d)
+    return testdaten.lies(d, "index.html")
 
 
 basen = []

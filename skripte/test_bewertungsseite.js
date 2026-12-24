@@ -9,14 +9,35 @@
 // Geprueft wird gegen die ERZEUGTE Seite, nicht gegen die Vorlage: nur so
 // faellt auf, wenn der Generator etwas kaputtmacht.
 //
+// Die Seite baut skripte/testdaten.py dafuer frisch aus erfundenen Daten; das
+// echte daten/ und web/ bleiben unberuehrt.
+//
 // Lauf:  node skripte/test_bewertungsseite.js
 
+const {spawnSync} = require("child_process");
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const vm = require("vm");
 
 const BASIS = path.dirname(__dirname);
-const SEITE = path.join(BASIS, "web", "bewerten-berlin.html");
+
+function baueSeite() {
+  const venv = path.join(BASIS, ".venv", "bin", "python3");
+  const python = process.env.STREULICHT_PYTHON ||
+    (fs.existsSync(venv) ? venv : "python3");
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "streulicht_js_"));
+  try {
+    const r = spawnSync(python, ["-B", path.join(__dirname, "testdaten.py"), d],
+                        {encoding: "utf8"});
+    if (r.status !== 0)
+      throw new Error("Seitenbau mit " + python + " gescheitert: " +
+                      (r.error || r.stderr));
+    return fs.readFileSync(path.join(d, "web", "bewerten-berlin.html"), "utf8");
+  } finally {
+    fs.rmSync(d, {recursive: true, force: true});
+  }
+}
 
 // Dieselbe Liste wie in der Seite (web/bewerten.html).  Sie steht hier
 // bewusst noch einmal: der Test soll nicht aus der Seite ableiten, was die
@@ -124,7 +145,7 @@ function umgebung({speicherGeht = true, fetchOk = true} = {}) {
   return {ctx, el, knoepfe, speicher};
 }
 
-const html = fs.readFileSync(SEITE, "utf8");
+const html = baueSeite();
 const jsRoh = html.split("<script>")[1].split("</script>")[0];
 
 // Die erzeugte Seite traegt eine Sonnentafel von +-4 Tagen um ihren Bauzeitpunkt.

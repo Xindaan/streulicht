@@ -94,8 +94,7 @@ neu). Ist sie aelter und liegt "jetzt" hinter ihrer Tafel, zeigt sie "Seite
 veraltet, bitte neu laden", sperrt die Knoepfe und sendet nichts — frueher
 ging die Note still auf den letzten Tafeltag und ueberschrieb dort die echte.
 Bereits gespeicherte, unbestaetigte Noten alter Abende gehen weiter raus.
-Nach jeder Aenderung an `web/bewerten.html` die Seite neu erzeugen
-(`bewertungsseite.py`), sonst testet `test_bewertungsseite.js` die alte.
+`test_bewertungsseite.js` baut sich die Seite bei jedem Lauf selbst.
 
 ## Die Seiten
 
@@ -785,11 +784,17 @@ Holt `curl` die Seite gar nicht, liegt es an GitHub Pages.
 ### Tests
 
 Alles auf einmal, im Sandkasten und ohne Netz (Seiten aus einem Schnappschuss
-der Betriebsdaten bauen, dann jede Testdatei einzeln; rund 20 Sekunden,
+der Betriebsdaten bauen, dann jede Testdatei einzeln; rund 30 Sekunden,
 Beschreibung in `.claude/skills/verify/SKILL.md`):
 
 ```bash
 .venv/bin/python3 .claude/skills/verify/verify.py
+```
+
+In einem frischen Klon ohne `daten/`, nur die Tests:
+
+```bash
+.venv/bin/python3 .claude/skills/verify/verify.py --ohne-daten
 ```
 
 Einzeln:
@@ -843,6 +848,12 @@ vollstaendigen `alarm.main()` ohne `--trocken`, sicherte die Datei vorher
 weg und schrieb sie danach truncierend und ohne Sperre zurueck. Faellt in
 diese Sekunden ein Bewertungsabruf, ist die Note weg. Alle Tests arbeiten
 jetzt in einem eigenen Temp-Verzeichnis (`alarm.BASIS` umgebogen).
+
+**Kein Test braucht Betriebsdaten.** Klimatologie, Zustand und Tagesarchiv
+kommen aus `skripte/testdaten.py`: der echte Alarmlauf rechnet dort auf
+erfundenem Wetter, die Form kann also nicht vom Betrieb weglaufen. Zwei Tests
+schauen zusaetzlich auf echte Daten, wenn sie da sind, und sagen, ob:
+`test_seiten.py` (gebaute Seiten) und `archiv/test_grib2.py` (MSG-Produkte).
 
 `test_zustandsdatei.py` startet Kindprozesse und killt sie mit `SIGKILL`
 mitten im Schreiben &mdash; er dauert deshalb ein paar Sekunden laenger als

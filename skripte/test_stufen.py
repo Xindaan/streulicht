@@ -30,9 +30,7 @@ import io
 import json
 import os
 import re
-import shutil
 import sys
-import tempfile
 from datetime import date, timedelta
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -44,7 +42,7 @@ import bewertungsseite  # noqa: E402
 import bisher  # noqa: E402
 import seite  # noqa: E402
 import stufen  # noqa: E402
-import test_abruf  # noqa: E402  (nur der erfundene Abruf, kein Netz)
+import testdaten  # noqa: E402
 
 fehler = []
 
@@ -57,7 +55,7 @@ def pruefe(bed, text):
 
 NAME = {"selten": "selten", "auffaellig": "auffällig",
         "unauffaellig": "unauffällig"}
-KLIMA = stufen.klima_sortiert(BASIS)
+KLIMA = sorted(v["s"] for v in testdaten.klima().values())
 N = 51
 
 print("=== 1. 'selten' ist die Push-Bedingung (gegen ein Orakel p >= p*)")
@@ -116,17 +114,12 @@ PS = [0.0, 0.49, 0.4999, 0.5, 0.5001, 0.51, 1.0, 0.2, 0.5, 0.75, 0.3]
 
 
 def lauf():
-    d = tempfile.mkdtemp()
-    os.makedirs(os.path.join(d, "daten"), exist_ok=True)
-    shutil.copy(os.path.join(BASIS, "daten", stufen.KLIMA_DATEI),
-                os.path.join(d, "daten"))
     kfg = json.load(open(os.path.join(BASIS, "konfig.json")))
-    kfg["schwelle_wahrscheinlichkeit"] = SCHWELLE
-    kfg["seiten_basis"] = "https://example.invalid"
-    for o in kfg["orte"]:
-        o["ntfy_alarm"] = "topic-test"
+    d = testdaten.basis(konfig={
+        "schwelle_wahrscheinlichkeit": SCHWELLE,
+        "seiten_basis": "https://example.invalid",
+        "orte": [dict(o, ntfy_alarm="topic-test") for o in kfg["orte"]]})
     kp = os.path.join(d, "konfig.json")
-    json.dump(kfg, open(kp, "w"))
 
     gesendet = []
     echt = alarm.lauf_ort
@@ -142,7 +135,7 @@ def lauf():
     alt = (alarm.BASIS, alarm.abfrage, alarm.modelllauf, alarm.sende,
            alarm.warte_auf_netz, alarm.lauf_ort)
     alarm.BASIS = d
-    alarm.abfrage = test_abruf.falscher_abruf
+    alarm.abfrage = testdaten.falscher_abruf
     alarm.modelllauf = lambda m: "2026-01-01T00:00+00:00"
     alarm.sende = lambda topic, titel, text, prio="default", klick=None: \
         gesendet.append(text) or 200
@@ -161,7 +154,6 @@ def lauf():
     for w, _, fs in os.walk(os.path.join(d, "daten", "archiv")):
         for f in fs:
             arch = json.load(open(os.path.join(w, f)))["abende"]
-    shutil.rmtree(d, ignore_errors=True)
     return z, gesendet, arch
 
 
@@ -221,42 +213,23 @@ abende = {t: abend_e(p, a, m, heute.isoformat(), 3)
 abende[tage[-1]] = abend_e(0.10, None, r_hoch, heute.isoformat(), 3)
 erwartet = [f[3] for f in FAELLE] + ["auffaellig"]      # alt: Rang 0,90
 
-d = tempfile.mkdtemp()
+d = testdaten.basis(testdaten.zustand(
+    abende, "%sT12:00+00:00" % heute.isoformat()))
+
+# --- Prognoseseite: seite.main() gegen die Temp-Basis
+testdaten.baue(seite, d)
+html = testdaten.lies(d, "index.html")
+meta = json.loads(re.search(r"const META=(.*?), BESTER=", html, re.S).group(1))
+auf_seite = [m["stufe"] for m in meta]
+
+# --- Bewertungsseite: der Prognosestand, der in die Seite geschrieben wird
+alt = bewertungsseite.BASIS
+bewertungsseite.BASIS = d
 try:
-    os.makedirs(os.path.join(d, "daten"))
-    os.makedirs(os.path.join(d, "web"))
-    shutil.copy(os.path.join(BASIS, "konfig.json"), d)
-    shutil.copy(os.path.join(BASIS, "daten", stufen.KLIMA_DATEI),
-                os.path.join(d, "daten"))
-    zs = {"berlin": {"abende": abende, "alarme": {}, "laeufe": {},
-                     "stand": {"geholt": "%sT12:00+00:00" % heute.isoformat(),
-                               "modelllauf": "%sT00:00+00:00" % heute.isoformat(),
-                               "fenster": "abend"}}}
-    json.dump(zs, open(os.path.join(d, "daten", "zustand.json"), "w"))
-
-    # --- Prognoseseite: seite.main() gegen die Temp-Basis
-    alt = (seite.BASIS, sys.argv)
-    seite.BASIS = d
-    sys.argv = ["seite.py", "--konfig", os.path.join(d, "konfig.json")]
-    try:
-        with contextlib.redirect_stdout(io.StringIO()):
-            seite.main()
-    finally:
-        seite.BASIS, sys.argv = alt
-    html = open(os.path.join(d, "web", "index.html"), encoding="utf-8").read()
-    meta = json.loads(re.search(r"const META=(.*?), BESTER=", html, re.S).group(1))
-    auf_seite = [m["stufe"] for m in meta]
-
-    # --- Bewertungsseite: der Prognosestand, der in die Seite geschrieben wird
-    alt = bewertungsseite.BASIS
-    bewertungsseite.BASIS = d
-    try:
-        stand = bewertungsseite.prognosestand("berlin", 0.7065)
-    finally:
-        bewertungsseite.BASIS = alt
-    auf_bewertung = [stand[t]["stufe"] for t in tage]
+    stand = bewertungsseite.prognosestand("berlin", 0.7065)
 finally:
-    shutil.rmtree(d, ignore_errors=True)
+    bewertungsseite.BASIS = alt
+auf_bewertung = [stand[t]["stufe"] for t in tage]
 
 # --- Bilanz: die Zeile "vorhergesagt: ..." je Abend
 zeilen = bisher.eintraege("berlin", KLIMA, {"abende": abende, "alarme": {}},

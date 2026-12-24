@@ -14,13 +14,14 @@ import io
 import json
 import os
 import sys
-import tempfile
 from datetime import datetime, timedelta, timezone
 
 _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "alarm.py")
 _s = importlib.util.spec_from_file_location("alarm", _p)
 alarm = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(alarm)
+
+from testdaten import tempordner  # noqa: E402
 
 fehler = 0
 
@@ -46,10 +47,8 @@ for ri, sdx, sdy in ((270, +36, 0), (90, -36, 0), (180, 0, +36), (0, 0, -36)):
 # Lauf geprueft.  Frueher stand hier eine Kopie der Formel im Test: sie bewies
 # nur, dass die Kopie stimmt, und blieb gruen, wenn alarm.py wieder arithmetisch
 # mittelte.
-# Der arithmetische Mittelwert MUSS fuer die Testfaelle falsch liegen - sonst
-# prueft der Lauf unten nichts:
-pruefe(abs((350 + 10) / 2 - 0) > 100 and abs((170 + 190) / 2 - 180) < 1,
-       "Testfall trifft den Nordsprung: arithmetisch 350/10 -> 180, nicht 0")
+# Das Memberpaar 350/10 trifft den Nordsprung: arithmetisch gemittelt 180
+# (Sueden) statt 0.
 
 print("Naechster nativer Schritt (3-h-Raster)")
 z = ["2026-08-15T%02d:00" % h for h in range(0, 24, 3)]
@@ -161,7 +160,7 @@ def pass2_lauf(richtung_je_member):
             aus[z] = h
         return aus
 
-    d = tempfile.mkdtemp()
+    d = tempordner()
     os.makedirs(os.path.join(d, "daten"), exist_ok=True)
     kfg = json.load(open(os.path.join(BASIS, "konfig.json")))
     kfg["vorlauf_tage"] = 1

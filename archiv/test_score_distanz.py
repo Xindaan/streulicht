@@ -98,13 +98,6 @@ pruefe(0.0 < (d_teil or {}).get("deckung", 0.0) < 1.0,
        "und meldet eine Deckung zwischen 0 und 1 (%.3f)"
        % (d_teil or {}).get("deckung", -1))
 
-print("\n5. `noetig` ist ersatzlos weg, nicht bloss ungenutzt")
-quelle = open(os.path.join(BASIS, "archiv", "score_distanz.py")).read()
-code = "\n".join(z for z in quelle.split("\n")
-                 if not z.strip().startswith("#"))
-pruefe("noetig" not in code,
-       "keine tote Variable mehr im Code (nur noch im Kommentar erklaert)")
-
 print()
 if fehler:
     print("FEHLGESCHLAGEN: %d" % len(fehler))

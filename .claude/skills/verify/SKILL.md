@@ -14,7 +14,12 @@ Ein Befehl, ein Urteil. Aus dem Arbeitsbaum, der geprueft werden soll:
 Letzte Zeile `VERIFY GRUEN: ...` und Exitcode 0, sonst `VERIFY ROT (n): ...`
 mit je einer Zeile Grund (Exitcode 1). Exitcode 2 heisst: eine Voraussetzung
 fehlt (venv, Betriebsdaten, node) - das ist kein Befund am Code.
-Dauer rund 20 Sekunden.
+Dauer rund 30 Sekunden.
+
+Ohne Betriebsdaten (frischer Klon, nackter Worktree): `--ohne-daten` faehrt nur
+die Tests, in einem Baum ohne `daten/`. Das zeigt zugleich, dass kein Test
+heimlich an Betriebsdaten haengt; vor dem Commit ersetzt es den vollen Lauf
+nicht, weil Bau und Ergebnis entfallen.
 
 ## Was dabei laeuft
 
@@ -28,9 +33,10 @@ Dauer rund 20 Sekunden.
    nicht und pusht nicht.
 3. **Ergebnis.** Jede erwartete Seite ist in diesem Lauf neu entstanden und
    nicht leer; `skripte/waechter.py` findet in der Prognoseseite einen
-   lesbaren Abrufzeitpunkt.
-4. **Tests.** Jede `skripte/test_*.py` und `skripte/test_*.js` einzeln und
-   nacheinander. Gezaehlt werden die `ok`-Zeilen; eine Datei ohne `ok`-Zeile
+   lesbaren Abrufzeitpunkt. Keine Klimatologie-Datei traegt eine Phantomnull
+   (T-0060).
+4. **Tests.** Jede `test_*.py` und `test_*.js` in `skripte/` und `archiv/`
+   einzeln und nacheinander. Gezaehlt werden die `ok`-Zeilen; eine Datei ohne `ok`-Zeile
    gilt als rot, auch mit Exitcode 0.
 
 ## Warum es nicht flackert

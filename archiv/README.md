@@ -2,8 +2,9 @@
 
 Hier liegt, was einmal gemessen oder entschieden hat und den Betrieb nicht
 traegt: kein geplanter Lauf, keine Seite und kein Test in `skripte/` braucht
-diese Dateien. `verify.py` faehrt sie nicht mit; geprueft wird dort nur, dass
-sie sich uebersetzen lassen (`skripte/test_syntax.py`).
+diese Dateien. `verify.py` faehrt die vier Tests hier mit; von den uebrigen
+Dateien prueft es nur, dass sie sich uebersetzen lassen
+(`skripte/test_syntax.py`).
 
 Gestartet werden sie aus dem Repo-Wurzelverzeichnis, die Daten bleiben unter
 `daten/`:
@@ -35,7 +36,7 @@ dann `archiv/auswertung.py`.
 | `fotos_spotlight.py` | Fotogate ohne Mediathek-Zugriff: geotaggte Bilder per Spotlight |
 | `fotos_zaehlen.py` | Gate: wie viele geotaggte Abendfotos liegen in der Fotomediathek? |
 | `grib2.py` | GRIB2-Leser fuer die Wolkenmaske, ohne Fremdbibliothek |
-| `icond2.py` | ICON-D2-Abruf fuer den Aufloesungstest (`test_phantomnullen.py` braucht seinen Cache) |
+| `icond2.py` | ICON-D2-Abruf fuer den Aufloesungstest |
 | `icond2_test.py` | wertet den Aufloesungstest aus: ICON-D2 gegen die Klimatologie-Daten |
 | `interpolation.py` | T-0005: Messung, ob lineare Zeitinterpolation taugt oder Advektion noetig ist |
 | `kalibriere_eis.py` | kalibriert den Eiszweig der Wolkendiagnostik gegen GFS |
@@ -47,8 +48,8 @@ dann `archiv/auswertung.py`.
 | `score_niveaus.py` | Score, niveauaufgeloest (kuenftig) |
 | `sichtfaktor_messung.py` | Analyse: Sichtfaktor gleich oder raumwinkelgewichtet, Klimatologie aus `daten/roh/` neu gerechnet, Haeufigkeit des Falls, Albumprobe; aendert `score.py` nicht (T-0086) |
 | `termanalyse.py` | aendert der Fensterterm die Rangfolge? Offline, kein Kontingent |
-| `test_grib2.py` | GRIB2-Leser: Vorzeichen-Betrag, Sektionen |
-| `test_phantomnullen.py` | Datenluecken im Aufloesungstest; braucht `daten/roh_icond2/` |
+| `test_grib2.py` | GRIB2-Leser an nachgebauten Nachrichten; echte MSG-Produkte zusaetzlich, wenn vorhanden |
+| `test_phantomnullen.py` | Datenluecken im Aufloesungstest (T-0060), an erfundenen Abenden |
 | `test_score_distanz.py` | Deckung und Luecken in `score_distanz.py` (T-0061) |
 | `test_score_niveaus.py` | `score_niveaus.py` behandelt Luecken wie `sonnen/score.py` (T-0054) |
 | `wegterm.py` | Wegterm anders aggregiert, fuenf Varianten gegen Album/Referenz (T-0029) |

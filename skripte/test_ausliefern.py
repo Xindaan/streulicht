@@ -69,14 +69,16 @@ try:
     pidfile = os.path.join(d, "enkel.pid")
     # Wie git push: der Elternprozess wartet auf einen Enkel, der die
     # Ausgaberohre erbt und lange lebt.
-    skript = "sleep 25 & echo $! > %s; wait" % pidfile
+    skript = "sleep 60 & echo $! > %s; wait" % pidfile
     t0 = time.time()
-    rc, aus = ausliefern.lauf_mit_frist(["sh", "-c", skript], d, 1)
+    rc, aus = ausliefern.lauf_mit_frist(["sh", "-c", skript], d, 3)
     dauer = time.time() - t0
     pruefe(rc is None, "Fristablauf wird als None gemeldet (%r)" % (rc,))
-    pruefe(dauer < 10, "und kehrt rechtzeitig zurueck (%.1f s statt 25)" % dauer)
+    pruefe(dauer < 30, "und kehrt rechtzeitig zurueck (%.1f s statt 60)" % dauer)
     enkel = int(open(pidfile).read().strip())
-    time.sleep(0.3)
+    ende = time.time() + 10                  # unter Last dauert das Sterben
+    while lebt(enkel) and time.time() < ende:
+        time.sleep(0.05)
     pruefe(not lebt(enkel), "der Enkelprozess ist tot (pid %d)" % enkel)
     if lebt(enkel):
         os.kill(enkel, 9)

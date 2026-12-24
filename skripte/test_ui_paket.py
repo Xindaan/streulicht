@@ -41,6 +41,7 @@ import bisher  # noqa: E402
 import faecher  # noqa: E402
 import schnitt  # noqa: E402
 import seite  # noqa: E402
+import testdaten  # noqa: E402
 import tokens  # noqa: E402
 from sonnen.geometrie import sonnenuntergang  # noqa: E402
 from sonnen.score import faecherpunkte  # noqa: E402
@@ -177,27 +178,9 @@ pruefe(VERMERK in bisher.eintraege("berlin", SCORES, zg, HEUTE)[0]["zeile"],
        "ohne gespeicherten Laufzeitpunkt: der Tag entscheidet (03.09. davor)")
 
 # --- der ganze Weg: bisher.main() gegen eine Temp-Basis ----------------------
-KLIMA = os.path.join(BASIS, "daten", "score_berlin_g0.5_2022_2025.json")
-d_main = tempfile.mkdtemp(prefix="uipaket_b_")
-try:
-    os.makedirs(os.path.join(d_main, "daten"))
-    os.makedirs(os.path.join(d_main, "web"))
-    shutil.copy(os.path.join(BASIS, "konfig.json"), d_main)
-    shutil.copy(KLIMA, os.path.join(d_main, "daten"))
-    with open(os.path.join(d_main, "daten", "zustand.json"), "w") as f:
-        json.dump({"berlin": z}, f)
-    alt = (bisher.BASIS, sys.argv)
-    bisher.BASIS = d_main
-    sys.argv = ["bisher.py", "--konfig", os.path.join(d_main, "konfig.json")]
-    try:
-        with contextlib.redirect_stdout(io.StringIO()):
-            bisher.main()
-    finally:
-        bisher.BASIS, sys.argv = alt
-    seite_html = open(os.path.join(d_main, "web", "bisher.html"),
-                      encoding="utf-8").read()
-finally:
-    shutil.rmtree(d_main, ignore_errors=True)
+d_main = testdaten.basis({"berlin": z})
+testdaten.baue(bisher, d_main)
+seite_html = testdaten.lies(d_main, "bisher.html")
 pruefe("VON 5 AUFFORDERUNGEN" in seite_html
        and "2 ALARMABENDE OHNE NOTE" in seite_html,
        "bisher.main(): die Seite traegt Nenner und Alarmabende")
@@ -312,38 +295,16 @@ pruefe("tiefe Decke" not in alarm.begruendung(dict(e_tief, sicht=None))
 
 
 def basis_mit(geholt, ps, sicht=0.2, ab=1, heute=None):
-    d = tempfile.mkdtemp(prefix="uipaket_")
-    os.makedirs(os.path.join(d, "daten"))
-    os.makedirs(os.path.join(d, "web"))
-    shutil.copy(os.path.join(BASIS, "konfig.json"), d)
-    shutil.copy(KLIMA, os.path.join(d, "daten"))
-    abende = {}
-    for k, p in enumerate(ps, start=ab):   # kuenftige Abende, damit die Seite baut
-        t = ((heute or date.today()) + timedelta(days=k)).isoformat()
-        abende[t] = {"p": p, "median": 0.3, "stunde_utc": 16.5,
-                     "azimut": 255.0, "dt_h": 12.0 + 24 * k, "schirm": "mid",
-                     "A": 0.5, "sicht": sicht, "weg": 0.5, "n_member": 51,
-                     "n_member_gesamt": 51, "bewertung": None,
-                     "verlauf": [{"lauf": geholt[:10], "p": p}]}
-    zs = {"berlin": {"abende": abende, "alarme": {}, "laeufe": {},
-                     "stand": {"geholt": geholt,
-                               "modelllauf": geholt[:11] + "00:00+00:00",
-                               "fenster": "abend"}}}
-    with open(os.path.join(d, "daten", "zustand.json"), "w") as f:
-        json.dump(zs, f)
-    return d
+    heute = heute or date.today()        # kuenftige Abende, damit die Seite baut
+    return testdaten.basis(testdaten.zustand(
+        {(heute + timedelta(days=k)).isoformat():
+         testdaten.abend(p, geholt[:10], k, sicht=sicht)
+         for k, p in enumerate(ps, start=ab)}, geholt))
 
 
 def baue(d):
-    alt = (seite.BASIS, sys.argv)
-    seite.BASIS = d
-    sys.argv = ["seite.py", "--konfig", os.path.join(d, "konfig.json")]
-    try:
-        with contextlib.redirect_stdout(io.StringIO()):
-            seite.main()
-    finally:
-        seite.BASIS, sys.argv = alt
-    return open(os.path.join(d, "web", "index.html"), encoding="utf-8").read()
+    testdaten.baue(seite, d)
+    return testdaten.lies(d, "index.html")
 
 
 @contextlib.contextmanager
@@ -523,7 +484,8 @@ const ausgabe = {start: gew(), tage: meta.map(m => m.tag), unter: meta.map(m => 
                  schritte: []};
 for (const s of fall.schritte) {
   let vorbei = null;
-  if (s.hash !== undefined) {
+  if (s.fokus !== undefined) marken[s.fokus].focus();
+  else if (s.hash !== undefined) {
     location.hash = s.hash;
     (win.hashchange || []).forEach(f => f({}));
   } else {
@@ -533,6 +495,7 @@ for (const s of fall.schritte) {
     vorbei = e.prevented;
   }
   ausgabe.schritte.push({gewaehlt: gew(), prevented: vorbei,
+                         fokus: marken.indexOf(document.activeElement),
                          selected: marken.map(m => m.getAttribute("aria-selected")).indexOf("true")});
 }
 console.log(JSON.stringify(ausgabe));
@@ -620,6 +583,13 @@ console.log(JSON.stringify(ausgabe));
            "End/Pfeil rechts auf dem letzten und fremde Taste: kein preventDefault")
     pruefe(rt[10]["gewaehlt"] == 0 and rt[10]["prevented"] is True,
            "Home vom Ende aus: Wechsel")
+    pruefe({s["fokus"] for s in rt} == {-1},
+           "Fokus ausserhalb der Achse: bleibt, wo er ist")
+    rf = [s["fokus"] for s in browser(html, U[0] - 3 * H, "", [
+        {"fokus": 0}, {"key": "ArrowRight"}, {"key": "End"},
+        {"key": "Home"}])["schritte"]]
+    pruefe(rf == [0, 1, 2, 0],
+           "Fokus in der Achse: wandert mit der Auswahl (%s)" % rf)
 
     # --- veraltete Push-Auskunft im Browser (seiten#6) -------------------------
     FHARNESS = r"""

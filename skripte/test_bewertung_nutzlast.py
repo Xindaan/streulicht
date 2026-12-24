@@ -17,7 +17,6 @@ import datetime as dt
 import json
 import os
 import sys
-import tempfile
 import urllib.parse
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -26,6 +25,7 @@ sys.path.insert(0, BASIS)
 
 import bewertungen_holen as bh  # noqa: E402
 import bisher  # noqa: E402
+from testdaten import tempordner  # noqa: E402
 
 fehler = []
 
@@ -42,7 +42,7 @@ GESTERN = str(dt.date.today() - dt.timedelta(days=1))
 def lauf(nachricht, vorbelegt=None, alle=False):
     """`main()` mit EINER erfundenen ntfy-Nachricht.  Rueckgabe: der Abend
     (mit alle=True: das ganze abende-Dict, um Zweit-Schluessel zu sehen)."""
-    d = tempfile.mkdtemp()
+    d = tempordner()
     os.makedirs(os.path.join(d, "daten"), exist_ok=True)
     kfg = {"orte": [{"name": "berlin", "anzeige": "Berlin", "breite": 52.52,
                      "laenge": 13.405, "zeitzone": "Europe/Berlin",

@@ -33,7 +33,6 @@ import io
 import json
 import os
 import sys
-import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -44,6 +43,7 @@ sys.path.insert(0, os.path.join(BASIS, "skripte"))
 sys.path.insert(0, BASIS)
 
 import bewertungen_holen as bh  # noqa: E402
+from testdaten import tempordner  # noqa: E402
 
 fehler = []
 
@@ -257,7 +257,7 @@ def lauf(nachrichten, jetzt=NACH_ALLEM, orte=ORTE, vorbelegt=None,
          je_topic=None):
     """main() mit echtem hole().  `nachrichten`: ntfy-Zeilen fuer beide Topics
     (oder `je_topic` = {topic: Zeilen}).  -> (zustand, urls, ausgabe)."""
-    d = tempfile.mkdtemp()
+    d = tempordner()
     os.makedirs(os.path.join(d, "daten"))
     kp = os.path.join(d, "konfig.json")
     with open(kp, "w") as f:

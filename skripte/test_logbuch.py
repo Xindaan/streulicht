@@ -25,6 +25,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKRIPTE = os.path.join(BASIS, "skripte")
@@ -181,15 +182,20 @@ for modul, plistname in agenten:
            and p["StandardErrorPath"] == p["StandardOutPath"],
            "%s: LOGDATEI %s = StandardOutPath %s (= StandardErrorPath)"
            % (modul, os.path.basename(m.LOGDATEI), soll))
-    # Verdrahtung: der __main__-Block ruft einrichten(LOGDATEI) vor main().
+    # Der __main__-Block laeuft hier wirklich, aber nur er und nur gegen
+    # Attrappen: ein echtes main() wuerde abrufen, senden oder pushen.
     baum = ast.parse(open(os.path.join(SKRIPTE, modul + ".py")).read())
-    rumpf = [n for n in baum.body if isinstance(n, ast.If)
-             and "__main__" in ast.dump(n.test)][0].body
-    namen = [ast.unparse(n.value.func) for n in rumpf
-             if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)]
-    pruefe(namen[:2] == ["logbuch.einrichten", "main"],
-           "%s: __main__ ruft erst logbuch.einrichten, dann main (%s)"
-           % (modul, namen))
+    start = [n for n in baum.body if isinstance(n, ast.If)
+             and "__main__" in ast.dump(n.test)]
+    folge = []
+    attrappe = types.SimpleNamespace(
+        einrichten=lambda pfad: folge.append(("einrichten", pfad)))
+    exec(compile(ast.Module(start, []), modul, "exec"),
+         {"__name__": "__main__", "logbuch": attrappe,
+          "LOGDATEI": m.LOGDATEI, "main": lambda: folge.append(("main",))})
+    pruefe(folge == [("einrichten", m.LOGDATEI), ("main",)],
+           "%s: als Programm erst Log einrichten, dann main (%s)"
+           % (modul, [f[0] for f in folge]))
 
 print("")
 if fehler:

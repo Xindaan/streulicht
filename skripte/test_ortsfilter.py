@@ -38,7 +38,7 @@ sys.path.insert(0, os.path.join(BASIS, "skripte"))
 sys.path.insert(0, BASIS)
 
 import alarm  # noqa: E402
-import test_abruf  # noqa: E402
+import testdaten  # noqa: E402
 from sonnen.geometrie import sonnenuntergang  # noqa: E402
 from zustandsdatei import lade, schreibe  # noqa: E402
 
@@ -54,7 +54,7 @@ def pruefe(bed, text):
 FEST = dt.date(2026, 11, 10)         # fester Bezugstag, siehe Docstring
 VORLAUF_H = 3                        # lauf_vorlauf_stunden, fest statt Produktivwert
 GESENDET = []                        # jeder Aufruf von alarm.sende landet hier
-test_abruf.ZEITACHSE_START = dt.datetime.combine(     # Zeitachse zum festen Tag
+testdaten.ZEITACHSE_START = dt.datetime.combine(     # Zeitachse zum festen Tag
     FEST, dt.time(0), dt.timezone.utc)
 
 
@@ -82,11 +82,11 @@ def lauf(geplant, jetzt):
     schreibe(os.path.join(d, "daten", "zustand.json"),
              {o["name"]: {"abende": {}, "alarme": {}} for o in ORTE})
 
-    del test_abruf.ABRUFE[:]
+    del testdaten.ABRUFE[:]
     alt = (alarm.BASIS, alarm.abfrage, alarm.modelllauf, alarm.warte_auf_netz,
            alarm.sende)
     alarm.BASIS = d
-    alarm.abfrage = test_abruf.falscher_abruf
+    alarm.abfrage = testdaten.falscher_abruf
     alarm.modelllauf = lambda m: "2026-01-01T00:00+00:00"
     alarm.warte_auf_netz = lambda *a, **k: None
     alarm.sende = lambda *a, **k: GESENDET.append((a, k)) or 200
@@ -102,7 +102,7 @@ def lauf(geplant, jetzt):
          alarm.warte_auf_netz, alarm.sende) = alt
     z = lade(os.path.join(d, "daten", "zustand.json"))
     shutil.rmtree(d, ignore_errors=True)
-    return list(test_abruf.ABRUFE), z
+    return list(testdaten.ABRUFE), z
 
 
 def zellen_von(ort):

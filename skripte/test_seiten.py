@@ -34,9 +34,11 @@ sys.path.insert(0, os.path.join(BASIS, "skripte"))
 sys.path.insert(0, BASIS)
 
 import band                                                      # noqa: E402
+import bewertungsseite                                           # noqa: E402
 import faecher                                                   # noqa: E402
 import schnitt                                                   # noqa: E402
 import seite                                                     # noqa: E402
+import testdaten                                                 # noqa: E402
 
 fehler = []
 
@@ -54,16 +56,36 @@ def benannte_entities(s):
 
 
 def main():
-    zp = os.path.join(BASIS, "daten", "zustand.json")
-    if not os.path.exists(zp):
-        print("daten/zustand.json fehlt - erst skripte/alarm.py laufen lassen")
-        raise SystemExit(2)
+    regeln()
+    d = testdaten.volle_basis()
+    testdaten.baue(seite, d)
+    testdaten.baue(bewertungsseite, d)
+    print("\n##### Seiten aus dem Testdatensatz")
+    seiten(d)
+    if all(os.path.exists(os.path.join(BASIS, *x)) for x in
+           (("daten", "zustand.json"), ("web", "index.html"),
+            ("web", "bewerten-berlin.html"))):
+        print("\n##### dazu die Seiten aus den Betriebsdaten")
+        seiten(BASIS)
+    else:
+        print("\n##### keine Betriebsdaten: nur der Testdatensatz ist geprueft")
+
+    print("")
+    if fehler:
+        print("FEHLGESCHLAGEN: %d" % len(fehler))
+        raise SystemExit(1)
+    print("alle Pruefungen bestanden")
+
+
+def seiten(basis):
+    """Zustand und gebaute Seiten unter `basis` pruefen."""
+    zp = os.path.join(basis, "daten", "zustand.json")
     with open(zp) as f:
         abende = json.load(f)["berlin"]["abende"]
     mit_feld = [t for t in sorted(abende) if abende[t].get("feld")]
+    pruefe(bool(mit_feld), "Abende mit Feld im Zustand (%d)" % len(mit_feld))
     if not mit_feld:
-        print("kein Abend mit Feld im Zustand")
-        raise SystemExit(2)
+        return
 
     print("=== 1. Vertikalschnitt")
     for t in mit_feld[:3]:
@@ -90,25 +112,8 @@ def main():
     pruefe(0 <= bx <= faecher.VB[0] and 0 <= by <= faecher.VB[1],
            "der Ort liegt im Bild (%.0f, %.0f)" % (bx, by))
 
-    print("\n=== 3. Himmelsband")
-    pruefe(band.mische("#000000", "#ffffff", 0.5) == "#808080",
-           "Farbmischung in der Mitte")
-    pruefe(band.DUMPF[3] in band.svg(0.0, 0.7065),
-           "Median 0 bleibt stumpf")
-    pruefe(band.GLUT[3] in band.svg(0.7065, 0.7065),
-           "Median = s* erreicht die volle Glut")
-    pruefe(band.GLUT[3] in band.svg(2.0, 0.7065),
-           "ueber s* wird nicht heller als voll (gekappt)")
-
-    print("\n=== 4. Ueberhoehung")
-    u = seite.ueberhoehung_neu()
-    px_x = schnitt.FL_NEU["br"] / schnitt.XMAX
-    px_y = schnitt.FL_NEU["ho"] / schnitt.YMAX
-    pruefe(abs(u - px_y / px_x) < 1e-9,
-           "aus der Zeichenflaeche gerechnet (%.1f-fach)" % u)
-
     print("\n=== 5. Erzeugte Prognoseseite")
-    p = os.path.join(BASIS, "web", "index.html")
+    p = os.path.join(basis, "web", "index.html")
     if not os.path.exists(p):
         pruefe(False, "web/index.html fehlt - erst skripte/seite.py laufen")
     else:
@@ -240,18 +245,47 @@ def main():
                   "ja" if hat_streifen else "nein"))
 
     print("\n=== 6. Erzeugte Bewertungsseite")
-    p = os.path.join(BASIS, "web", "bewerten-berlin.html")
+    p = os.path.join(basis, "web", "bewerten-berlin.html")
     if not os.path.exists(p):
         pruefe(False, "web/bewerten-berlin.html fehlt")
     else:
         html = open(p, encoding="utf-8").read()
         pruefe(not re.findall(r"__[A-Z_]+__", html),
                "keine uebrigen Platzhalter")
-        pruefe('"priority": 1' in html.replace("priority: 1", '"priority": 1'),
-               "Quittung mit min-Prioritaet (kein Push auf das eigene Gerät)")
-        koerper = html.split("</style>")[1].split("<script>")[0]
-        pruefe(not re.search(r"unauff|Perzentil des Jahres", koerper),
-               "keine Prognose im sichtbaren Dokument")
+        # Quittung, Prioritaet und Blindheit vor der Abgabe prueft
+        # test_bewertungsseite.js am laufenden Skript.
+
+    print("\n=== 8. Die Abendwahl meldet sich bei assistiver Technik (T-0059)")
+    # Vorher: `waehle()` tauschte vierzehn Elemente stumm aus - Hero, Stufe,
+    # Grund, Zahlen, drei Kennzahlen, Band, Schnitt, Karte.  Per Screenreader
+    # oder Pfeiltaste wechselte die ganze Seite, ohne dass etwas angekuendigt
+    # wurde; die aktive Marke war allein ueber eine CSS-Klasse markiert.
+    # Geprueft wird die ERZEUGTE Seite, nicht die Vorlage.
+    p8 = os.path.join(basis, "web", "index.html")
+    if not os.path.exists(p8):
+        pruefe(False, "web/index.html fehlt - erst skripte/seite.py laufen")
+    else:
+        abendwahl(open(p8).read())
+
+
+def regeln():
+    """Was an keinen Daten haengt."""
+    print("\n=== 3. Himmelsband")
+    pruefe(band.mische("#000000", "#ffffff", 0.5) == "#808080",
+           "Farbmischung in der Mitte")
+    pruefe(band.DUMPF[3] in band.svg(0.0, 0.7065),
+           "Median 0 bleibt stumpf")
+    pruefe(band.GLUT[3] in band.svg(0.7065, 0.7065),
+           "Median = s* erreicht die volle Glut")
+    pruefe(band.GLUT[3] in band.svg(2.0, 0.7065),
+           "ueber s* wird nicht heller als voll (gekappt)")
+
+    print("\n=== 4. Ueberhoehung")
+    u = seite.ueberhoehung_neu()
+    px_x = schnitt.FL_NEU["br"] / schnitt.XMAX
+    px_y = schnitt.FL_NEU["ho"] / schnitt.YMAX
+    pruefe(abs(u - px_y / px_x) < 1e-9,
+           "aus der Zeichenflaeche gerechnet (%.1f-fach)" % u)
 
     print("\n=== 7. Push-Auskunft nennt den echten Zeitpunkt (T-0053)")
     # Bis zum 22.08.2026 stand hier fest "morgens um 7:30 Uhr" - seit T-0041
@@ -284,24 +318,6 @@ def main():
                "lauf_vorlauf_stunden=%d schlaegt in den Text durch" % v)
     t1 = _seite.pushauskunft(0.62, 0.5, dict(kfg_, lauf_vorlauf_stunden=1))
     pruefe("eine Stunde" in t1, "Einzahl bei einer Stunde")
-
-    print("\n=== 8. Die Abendwahl meldet sich bei assistiver Technik (T-0059)")
-    # Vorher: `waehle()` tauschte vierzehn Elemente stumm aus - Hero, Stufe,
-    # Grund, Zahlen, drei Kennzahlen, Band, Schnitt, Karte.  Per Screenreader
-    # oder Pfeiltaste wechselte die ganze Seite, ohne dass etwas angekuendigt
-    # wurde; die aktive Marke war allein ueber eine CSS-Klasse markiert.
-    # Geprueft wird die ERZEUGTE Seite, nicht die Vorlage.
-    p8 = os.path.join(BASIS, "web", "index.html")
-    if not os.path.exists(p8):
-        pruefe(False, "web/index.html fehlt - erst skripte/seite.py laufen")
-    else:
-        abendwahl(open(p8).read())
-
-    print("")
-    if fehler:
-        print("FEHLGESCHLAGEN: %d" % len(fehler))
-        raise SystemExit(1)
-    print("alle Pruefungen bestanden")
 
 
 def abendwahl(ph):
@@ -349,13 +365,8 @@ def abendwahl(ph):
            % sichtbar.count('aria-hidden="true"'))
     pruefe('class="achsenfuss" aria-hidden="true"' in sichtbar,
            "der Achsenfuss ist Dekoration - er wiederholt nur die Marken")
-
-    # Die Tastaturbedienung muss den Fokus mitnehmen, sonst wandert die
-    # Auswahl ohne den Screenreader-Cursor.
-    pruefe("marken[z].focus()" in ph,
-           "die Pfeiltasten nehmen den Fokus mit")
-    pruefe('e.key==="Home"' in ph and 'e.key==="End"' in ph,
-           "Home/End springen an die Raender (in einer Tabliste erwartet)")
+    # Pfeiltasten, Home/End und der mitwandernde Fokus: test_ui_paket.py, am
+    # laufenden Skript.
 
 
 if __name__ == "__main__":

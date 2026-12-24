@@ -19,13 +19,14 @@ Lauf:  .venv/bin/python3 skripte/test_klima_teiljahr.py
 import importlib.util
 import os
 import sys
-import tempfile
 from datetime import date
 
 _hier = os.path.dirname(os.path.abspath(__file__))
 _s = importlib.util.spec_from_file_location("klimatologie", os.path.join(_hier, "klimatologie.py"))
 k = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(k)
+
+from testdaten import tempordner  # noqa: E402
 
 fehler = 0
 
@@ -52,7 +53,7 @@ def attrappe(u, versuche=4):
 
 k._hole = attrappe
 k.time.sleep = lambda s: None
-k.BASIS = tempfile.mkdtemp(prefix="klima_teiljahr_")
+k.BASIS = tempordner(prefix="klima_teiljahr_")
 zellen = {(100 + i, 20 + i) for i in range(118)}          # 118 wie fuer Berlin
 gesucht = {"2026-03-01": "2026-03-01T17:00"}
 ende = date(2026, 11, 1)

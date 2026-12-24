@@ -11,15 +11,19 @@ Was laeuft (siehe SKILL.md daneben):
      drei Seitenarten (Prognose, Bewertung je Ort, Bilanz).  Kein Push.
   3. Ergebnis: jede erwartete Seite ist in DIESEM Lauf neu entstanden, und
      der Waechter findet in der Prognoseseite einen lesbaren Abrufzeitpunkt.
-  4. Tests: jede `skripte/test_*.py` und `skripte/test_*.js` einzeln,
-     nacheinander; gezaehlt werden die `ok`-Zeilen.
+     Die Klimatologie-Dateien tragen keine Phantomnull.
+  4. Tests: jede `test_*.py` und `test_*.js` in `skripte/` und `archiv/`
+     einzeln, nacheinander; gezaehlt werden die `ok`-Zeilen.
+
+Mit --ohne-daten entfallen 2 und 3 und der Schnappschuss: dann laufen nur die
+Tests, und zwar ohne jedes `daten/` - wie in einem frischen Klon.
 
 Exitcode 0 = gruen, 1 = rot, 2 = Voraussetzung fehlt (venv, Daten, node).
 
 Nur Standardbibliothek.  Aufruf aus dem Arbeitsbaum, der geprueft wird:
 
     "$(git worktree list --porcelain | sed -n '1s/^worktree //p')/.venv/bin/python3" \
-        .claude/skills/verify/verify.py [--frisch] [--nur MUSTER]
+        .claude/skills/verify/verify.py [--frisch] [--ohne-daten] [--nur MUSTER]
 """
 import argparse
 import glob
@@ -96,9 +100,11 @@ def kopiere_arbeitsbaum(wurzel, ziel):
     return n
 
 
-def lauf(befehl, cwd, frist=FRIST_S):
+def lauf(befehl, cwd, frist=FRIST_S, python=sys.executable):
     """-> (Exitcode oder None bei Fristablauf, Ausgabe, Sekunden)"""
     umgebung = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    if befehl[0] == "node":              # test_bewertungsseite.js baut selbst
+        umgebung["STREULICHT_PYTHON"] = python
     t0 = time.time()
     try:
         r = subprocess.run(befehl, cwd=cwd, capture_output=True, text=True,
@@ -111,61 +117,24 @@ def lauf(befehl, cwd, frist=FRIST_S):
         return None, aus + "\n[Frist %d s abgelaufen]" % frist, time.time() - t0
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--frisch", action="store_true",
-                    help="Schnappschuss der Betriebsdaten neu ziehen")
-    ap.add_argument("--nur", default="",
-                    help="nur Testdateien, deren Name MUSTER enthaelt "
-                         "(Bau und Ergebnis laufen immer)")
-    a = ap.parse_args()
+def phantomnullen(daten):
+    """Klimatologie-Dateien mit Abenden ohne Detail (T-0060): `schirm: null`
+    heisst "nicht auswertbar", der Score daneben ist dann eine Luecke, keine
+    Null, und verschoebe s*.  -> (Zahl der Dateien, [Name: Zahl, ...])"""
+    dateien = sorted(glob.glob(os.path.join(daten, "score_berlin_g0.5_*.json")))
+    betroffen = []
+    for p in dateien:
+        with open(p) as f:
+            n = sum(1 for e in json.load(f).values()
+                    if isinstance(e, dict) and e.get("schirm") is None)
+        if n:
+            betroffen.append("%s: %d" % (os.path.basename(p), n))
+    return len(dateien), betroffen
 
-    wurzel = git("rev-parse", "--show-toplevel").strip()
-    haupt = git("worktree", "list", "--porcelain",
-                cwd=wurzel).split("\n")[0].replace("worktree ", "", 1)
-    py = next((p for p in (os.path.join(w, ".venv", "bin", "python3")
-                           for w in (wurzel, haupt)) if os.path.exists(p)),
-              None)
-    if py is None:
-        voraussetzung("kein .venv/bin/python3 im Arbeitsbaum oder im "
-                      "Haupt-Checkout (README, Quickstart)")
-    quelle = next((p for p in (os.path.join(w, "daten")
-                               for w in (wurzel, haupt))
-                   if os.path.isfile(os.path.join(p, "zustand.json"))), None)
-    if quelle is None:
-        voraussetzung("keine Betriebsdaten (daten/zustand.json) im "
-                      "Arbeitsbaum oder im Haupt-Checkout")
-    if shutil.which("node") is None:
-        voraussetzung("node fehlt (drei Testdateien brauchen es)")
 
-    kennung = hashlib.sha1(wurzel.encode()).hexdigest()[:10]
-    kasten = os.environ.get("STREULICHT_VERIFY_DIR") or os.path.join(
-        tempfile.gettempdir(), "streulicht-verify-" + kennung)
-    os.makedirs(kasten, exist_ok=True)
-    baum = os.path.join(kasten, "baum")
-    ausgaben = os.path.join(kasten, "ausgaben")
-    for d in (baum, ausgaben):
-        shutil.rmtree(d, ignore_errors=True)
-    os.makedirs(ausgaben)
-
-    t_start = time.time()
-    snap, alter_h, neu = schnappschuss(quelle, os.path.join(kasten, "daten"),
-                                       a.frisch)
-    os.makedirs(baum)
-    n_dateien = kopiere_arbeitsbaum(wurzel, baum)
-    kopiere_baum(snap, os.path.join(baum, "daten"))
-    kopf = git("rev-parse", "--short", "HEAD", cwd=wurzel).strip()
-    schmutz = len([z for z in git("status", "--porcelain",
-                                  cwd=wurzel).splitlines() if z])
-    print("Sandkasten: %s" % kasten)
-    print("   Code: %s @ %s, %d Dateien, %d ungespeicherte Aenderungen"
-          % (wurzel, kopf, n_dateien, schmutz))
-    print("   Daten: Schnappschuss %s, Alter %.1f h"
-          % ("NEU gezogen" if neu else "wiederverwendet", alter_h))
-
-    rot = []
-
-    # --- 2. Bau -----------------------------------------------------------
+def bau_und_ergebnis(py, baum, ausgaben, rot):
+    """Seiten aus dem Schnappschuss bauen und ansehen.  Fehler nach `rot`.
+    -> Namen der erwarteten Seiten"""
     t_bau = time.time()
     rc, aus, sek = lauf([py, "-B", "skripte/ausliefern.py", "--trocken"], baum)
     with open(os.path.join(ausgaben, "bau.txt"), "w") as f:
@@ -199,20 +168,30 @@ def main():
         print("   Waechter: rc=%s, %s" % (rc, aus.strip().splitlines()[-1:]))
         if rc != 0:
             rot.append("Ergebnis: Waechter findet keinen Abrufzeitpunkt")
+    n, betroffen = phantomnullen(os.path.join(baum, "daten"))
+    print("   Klimatologie: %d Dateien, Phantomnullen: %s"
+          % (n, ", ".join(betroffen) or "keine"))
+    if betroffen or not n:
+        rot.append("Ergebnis: Klimatologie mit Phantomnullen oder ohne Datei")
+    return erwartet
 
-    # --- 4. Tests ---------------------------------------------------------
-    dateien = sorted(glob.glob(os.path.join(baum, "skripte", "test_*.py"))
-                     + glob.glob(os.path.join(baum, "skripte", "test_*.js")))
-    dateien = [d for d in dateien if a.nur in os.path.basename(d)]
+
+def tests(py, baum, ausgaben, nur, rot):
+    """Alle Testdateien fahren.  Fehler nach `rot`.
+    -> ({art: Pruefungen}, {art: Dateien})"""
+    dateien = [d for ordner in ("skripte", "archiv")
+               for d in sorted(glob.glob(os.path.join(baum, ordner, "test_*"))
+                               ) if d.endswith((".py", ".js"))]
+    dateien = [d for d in dateien if nur in os.path.basename(d)]
     summe = {"py": 0, "js": 0}
     zahl = {"py": 0, "js": 0}
     print("Tests (%d Dateien, nacheinander):" % len(dateien))
     for d in dateien:
-        name = os.path.basename(d)
+        name = os.path.relpath(d, baum).replace("skripte" + os.sep, "")
         art = "js" if name.endswith(".js") else "py"
         befehl = (["node", d] if art == "js" else [py, "-B", d])
-        rc, aus, sek = lauf(befehl, baum)
-        with open(os.path.join(ausgaben, name + ".txt"), "w") as f:
+        rc, aus, sek = lauf(befehl, baum, python=py)
+        with open(os.path.join(ausgaben, name.replace(os.sep, "_") + ".txt"), "w") as f:
             f.write(aus)
         n_ok = sum(1 for z in aus.splitlines() if OK_ZEILE.match(z))
         summe[art] += n_ok
@@ -226,7 +205,73 @@ def main():
             print("\n".join("      | " + z
                             for z in aus.strip().splitlines()[-12:]))
     if not dateien:
-        rot.append("Tests: keine Testdatei gefunden (--nur %r)" % a.nur)
+        rot.append("Tests: keine Testdatei gefunden (--nur %r)" % nur)
+    return summe, zahl
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--frisch", action="store_true",
+                    help="Schnappschuss der Betriebsdaten neu ziehen")
+    ap.add_argument("--ohne-daten", action="store_true",
+                    help="nur die Tests, ohne Betriebsdaten und Seitenbau")
+    ap.add_argument("--nur", default="",
+                    help="nur Testdateien, deren Name MUSTER enthaelt "
+                         "(Bau und Ergebnis laufen immer)")
+    a = ap.parse_args()
+
+    wurzel = git("rev-parse", "--show-toplevel").strip()
+    haupt = git("worktree", "list", "--porcelain",
+                cwd=wurzel).split("\n")[0].replace("worktree ", "", 1)
+    py = next((p for p in (os.path.join(w, ".venv", "bin", "python3")
+                           for w in (wurzel, haupt)) if os.path.exists(p)),
+              None)
+    if py is None:
+        voraussetzung("kein .venv/bin/python3 im Arbeitsbaum oder im "
+                      "Haupt-Checkout (README, Quickstart)")
+    quelle = next((p for p in (os.path.join(w, "daten")
+                               for w in (wurzel, haupt))
+                   if os.path.isfile(os.path.join(p, "zustand.json"))), None)
+    if quelle is None and not a.ohne_daten:
+        voraussetzung("keine Betriebsdaten (daten/zustand.json) im "
+                      "Arbeitsbaum oder im Haupt-Checkout; nur die Tests: "
+                      "--ohne-daten")
+    if shutil.which("node") is None:
+        voraussetzung("node fehlt (einige Testdateien brauchen es)")
+
+    kennung = hashlib.sha1(wurzel.encode()).hexdigest()[:10]
+    kasten = os.environ.get("STREULICHT_VERIFY_DIR") or os.path.join(
+        tempfile.gettempdir(), "streulicht-verify-" + kennung)
+    os.makedirs(kasten, exist_ok=True)
+    baum = os.path.join(kasten, "baum")
+    ausgaben = os.path.join(kasten, "ausgaben")
+    for d in (baum, ausgaben):
+        shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(ausgaben)
+
+    t_start = time.time()
+    os.makedirs(baum)
+    n_dateien = kopiere_arbeitsbaum(wurzel, baum)
+    if not a.ohne_daten:
+        snap, alter_h, neu = schnappschuss(
+            quelle, os.path.join(kasten, "daten"), a.frisch)
+        kopiere_baum(snap, os.path.join(baum, "daten"))
+    kopf = git("rev-parse", "--short", "HEAD", cwd=wurzel).strip()
+    schmutz = len([z for z in git("status", "--porcelain",
+                                  cwd=wurzel).splitlines() if z])
+    print("Sandkasten: %s" % kasten)
+    print("   Code: %s @ %s, %d Dateien, %d ungespeicherte Aenderungen"
+          % (wurzel, kopf, n_dateien, schmutz))
+    if a.ohne_daten:
+        print("   Daten: keine (--ohne-daten)")
+    else:
+        print("   Daten: Schnappschuss %s, Alter %.1f h"
+              % ("NEU gezogen" if neu else "wiederverwendet", alter_h))
+
+    rot = []
+    erwartet = [] if a.ohne_daten else bau_und_ergebnis(py, baum, ausgaben,
+                                                        rot)
+    summe, zahl = tests(py, baum, ausgaben, a.nur, rot)
 
     gesamt = time.time() - t_start
     bilanz = ("%d Python-Pruefungen in %d Dateien + %d JS in %d Dateien, "
@@ -239,8 +284,9 @@ def main():
             print("   - " + r)
         print("   volle Ausgaben: %s" % ausgaben)
         return 1
-    print("VERIFY GRUEN: Bau + %d Seiten + %s%s"
-          % (len(erwartet), bilanz,
+    print("VERIFY GRUEN: %s%s%s"
+          % ("ohne Daten, ohne Bau: " if a.ohne_daten
+             else "Bau + %d Seiten + " % len(erwartet), bilanz,
              " [nur %r]" % a.nur if a.nur else ""))
     return 0
 

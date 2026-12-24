@@ -355,38 +355,6 @@ Kontingent; deshalb nur Befund. Importe gegen `sonnen/` geprueft: kein Bitrot.
 - [ ] `icond2.py:146-147`: ein HTTP-Aufruf je Zelle, die anderen Abrufe
       buendeln 40-60 Orte je Anfrage.
 
-### T-0095 Tests: Geruest, Betriebsdaten, schwache Proben (21.11.2026)
-- [ ] Die Tests brauchen gitignorierte Betriebsdaten: im nackten Worktree
-      sind 4 von 32 Dateien rot und 3 enden mit Code 2 (gemessen 21.11.);
-      `test_grib2.py` ueberspringt still (5 statt 12 Pruefungen);
-      `test_seiten_atomar.py:71` haengt das echte `daten/` per Symlink ein.
-      Der verify-Skill umgeht das mit einem Schnappschuss. Offen: ein
-      kleiner, getrackter Testdatensatz.
-- [ ] `test_wn3.py:520-534`: `negativ()` wertet JEDE Ausnahme als "schlaegt
-      an", auch einen Tippfehler in der Probe.
-- [ ] Quelltext statt Verhalten: `test_score_distanz.py:102-106`,
-      `test_logbuch.py:171-192`, `test_seiten.py` (Zeichenketten im JS).
-- [ ] `test_advektion.py:51-52`: reine Arithmetik, zaehlt als Pruefung.
-- [ ] Geruest kopiert: `pruefe()` in 29 Dateien (drei Ausgabeformen), das
-      erfundene Netz in `test_ausfall.py` und `test_kontingent.py`,
-      `basis_mit()`/`baue()` in `test_frische.py`, `test_ui_paket.py`,
-      `test_stufen.py`; `test_abruf.py` dient fuenf Tests als Bibliothek.
-- [ ] Temp-Verzeichnisse ohne Aufraeumen: `test_advektion.py`,
-      `test_bewertung_nutzlast.py`, `test_bewertungen_holen.py`,
-      `test_erinnerung.py`, `test_klima_teiljahr.py`.
-- [ ] Uhr: gemessen mit verstellter Prozessuhr (time.time, datetime.now,
-      date.today), 15 uhrabhaengige Testdateien (am 21.11. dazu
-      `test_seiten.py`), jede volle Stunde: am 21.11.2026 sowie an sechs
-      kuenftigen Tagen (Jahreswechsel, beide Zeitumstellungen 2027,
-      Sonnenwende, 29.02.2028; 2.160 Laeufe) kein einziger roter Lauf, jede
-      Datei mit derselben Pruefzahl. Rueckwaerts gestellt (29.03.
-      und 21.06.2026, also vor dem Projektstart) sind zwei Dateien zu jeder
-      Stunde rot: `test_bewertung_nutzlast.py` (Ursache: `ERSTER_ABEND`
-      15.08.2026 in `bewertungen_holen.plausibel`) und `test_frische.py`
-      (Ursache nicht untersucht). Vorwaerts tritt das nicht auf.
-      Offen bleibt die Lastabhaengigkeit von `test_ausliefern.py:73-80`
-      (echte Zeitmessung).
-
 ### T-0096 README: Widersprueche und Aufbau (21.11.2026)
 Die README ist Text des Maintainers; richtiggestellt sind nur einzelne
 Tatsachen. Offen:
@@ -688,6 +656,32 @@ Tatsachen. Offen:
 ## Done
 
 Aeltere Done-Eintraege (vor 2026-10-01): `docs/task_done_bis_2026-Q3.md`.
+
+### T-0095 Tests: Geruest, Betriebsdaten, schwache Proben (21.11.2026) -- **ERLEDIGT 24.12.2026**
+- [x] Testdatensatz `skripte/testdaten.py`: kuenstliche Klimatologie, Zustand
+      und Archiv aus einem echten Alarmlauf auf erfundenem Wetter, ohne
+      Messwerte und Noten. Alle 33 Testdateien laufen ohne `daten/`
+      (`verify.py --ohne-daten`); vorher waren im nackten Baum acht rot oder
+      brachen ab, `test_grib2.py` uebersprang still.
+- [x] `archiv/test_grib2.py` baut Oberkante und Maske Byte fuer Byte nach;
+      `archiv/test_phantomnullen.py` rechnet auf erfundenen Bloecken mit von
+      Hand bekanntem Mittelrang. `verify` faehrt die Archivtests jetzt mit und
+      prueft die Klimatologie-Dateien auf Phantomnullen (vorher im Codetest).
+- [x] `negativ()` in `test_wn3.py` nennt die erwartete Ausnahme, jede andere
+      zaehlt als kaputte Probe. Nur auf `park/wn3-2026-12` (`d77cf89`).
+- [x] Quelltext-Matches ersetzt: `test_logbuch.py` fuehrt die
+      `__main__`-Bloecke gegen Attrappen aus; Fokus, Tasten und Quittung prueft
+      nur noch der Lauf in node (`test_ui_paket.py`,
+      `test_bewertungsseite.js`); die Suche nach `noetig` in
+      `test_score_distanz.py` entfaellt, Abschnitt 3 faengt die alte Formel.
+- [x] Arithmetik-Pruefung in `test_advektion.py` entfernt; Temp-Verzeichnisse
+      raeumen sich auf (`testdaten.tempordner`); `test_ausliefern.py` wartet
+      auf den Tod des Enkelprozesses statt fester 0,3 s.
+- [x] Geruest: Basis, Seitenbau und erfundenes Netz liegen in `testdaten.py`
+      statt in drei Tests und `test_abruf.py`. `pruefe()` bleibt je Datei:
+      vier Zeilen, dafuer laeuft jeder Test allein.
+- [x] Uhr rueckwaerts vor den Projektstart: bleibt, der Fall tritt nicht auf.
+- Negativproben: 31 Brueche ueber alle geaenderten Tests, jeder schlaegt an.
 
 ### T-0102 Bilanz rechnen statt ankuendigen (Grundreview G1, 14.12.2026) -- **ERLEDIGT 22.12.2026**
 `skripte/bisher.py:325-333` ist Platzhaltertext. Bilanzseite soll aus Archiv

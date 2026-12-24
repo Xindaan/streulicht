@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.join(BASIS, "skripte"))
 sys.path.insert(0, BASIS)
 
 import alarm  # noqa: E402
+from testdaten import ABRUFE, MEMBER, falscher_abruf  # noqa: E402
 
 fehler = []
 
@@ -45,37 +46,6 @@ def pruefe(bed, text):
 ARCHIV_NEU = []
 ZUSTAND_NACH_LAUF = "{}"
 SCHREIBWEG = {"truncate": 0, "replace": 0}   # T-0051, siehe Abschnitt 6
-MEMBER = [""] + ["%02d" % n for n in range(1, 51)]      # 51 wie ECMWF ENS
-ABRUFE = []                                             # Protokoll der Aufrufe
-# Beginn der erfundenen Zeitachse (UTC-Mitternacht).  None = heutiger Tag nach
-# der Wanduhr (Verhalten dieses Tests); test_ortsfilter.py setzt einen festen
-# Tag, damit seine Zeitachse zu seinem festen "jetzt" passt (T-0079).
-ZEITACHSE_START = None
-
-
-def falscher_abruf(zellen, variablen, modell, tage, block=25):
-    """Erfundene, aber formgleiche Antwort - und ein Protokolleintrag."""
-    ABRUFE.append({"zellen": set(zellen), "variablen": list(variablen)})
-    start = ZEITACHSE_START or dt.datetime.now(dt.timezone.utc).replace(
-        hour=0, minute=0, second=0, microsecond=0)
-    zeiten = [(start + dt.timedelta(hours=3 * k)).strftime("%Y-%m-%dT%H:%M")
-              for k in range(8 * tage)]
-    aus = {}
-    for z in zellen:
-        h = {"time": zeiten}
-        for v in variablen:
-            for m in MEMBER:
-                if v.startswith("wind_speed"):
-                    w = [40.0] * len(zeiten)          # kraeftig, damit es versetzt
-                elif v.startswith("wind_direction"):
-                    w = [270.0] * len(zeiten)         # aus Westen
-                else:
-                    w = [50.0] * len(zeiten)          # halbe Bedeckung
-                h[alarm.feldname(v, m)] = w
-        aus[z] = h
-    return aus
-
-
 def main():
     kfg = json.load(open(os.path.join(BASIS, "konfig.json")))
     ort = kfg["orte"][0]

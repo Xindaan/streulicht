@@ -7,9 +7,11 @@ eine Null - und die verschiebt die Verteilung, aus der s* = 0.7065 kommt.
 Die Pruefungen fuer den Aufloesungstest (ICON-D2) liegen mit ihm im Archiv:
 archiv/test_phantomnullen.py.
 
+Ob die vorliegenden Klimatologie-Dateien frei von Phantomnullen sind, ist eine
+Frage an die Betriebsdaten, nicht an den Code: das prueft verify.py.
+
 Lauf:  python3 skripte/test_phantomnullen.py
 """
-import json
 import os
 import sys
 
@@ -50,24 +52,6 @@ pruefe(bool(voll) and not ohne2,
 pruefe(voll["tag"]["s"] == score3(voll_hole)[0],
        "und behaelt den Wert, den sonnen.score.score liefert (%.4f)"
        % score3(voll_hole)[0])
-
-print("\n2. Die vorliegenden Klimatologien sind nicht betroffen")
-# Ohne diese Messung waere der Fix eine Behauptung ueber s*.  `schirm: null`
-# markiert genau die Faelle, in denen det None war.
-import glob                                                   # noqa: E402
-dateien = sorted(glob.glob(os.path.join(BASIS, "daten",
-                                        "score_berlin_g0.5_*.json")))
-pruefe(bool(dateien), "es liegen Klimatologie-Dateien vor (%d)" % len(dateien))
-betroffen = {}
-for f in dateien:
-    d = json.load(open(f))
-    n = sum(1 for e in d.values()
-            if isinstance(e, dict) and e.get("schirm") is None)
-    if n:
-        betroffen[os.path.basename(f)] = n
-pruefe(not betroffen,
-       "keine einzige traegt eine Phantomnull (%s) - s* ist nicht betroffen"
-       % (betroffen or "0 in allen %d" % len(dateien)))
 
 print()
 if fehler:

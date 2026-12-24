@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.join(BASIS, "skripte"))
 sys.path.insert(0, BASIS)
 
 import alarm  # noqa: E402
-import test_abruf  # noqa: E402  (nur der erfundene Abruf, kein Netz)
+import testdaten  # noqa: E402
 
 fehler = []
 
@@ -118,7 +118,7 @@ def lauf(sende_wirft, zweitort=False, geheim=None, topic_in_konfig=True,
     alt = (alarm.BASIS, alarm.abfrage, alarm.modelllauf, alarm.sende,
            alarm.warte_auf_netz, alarm.lauf_ort, alarm.melde)
     alarm.BASIS = d
-    alarm.abfrage = test_abruf.falscher_abruf
+    alarm.abfrage = testdaten.falscher_abruf
     alarm.modelllauf = lambda m: "2026-01-01T00:00+00:00"
     alarm.sende = sende
     alarm.warte_auf_netz = lambda *a, **k: None

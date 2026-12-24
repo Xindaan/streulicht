@@ -122,7 +122,7 @@ with tempfile.TemporaryDirectory() as d:
 
 print("\n4. Der echte Alarmlauf bewahrt eine dazwischengekommene Note")
 # Kein nachgebauter Ablauf mehr, sondern alarm.main() mit gestubbtem Abruf.
-import test_abruf  # noqa: E402
+import testdaten  # noqa: E402
 
 with tempfile.TemporaryDirectory() as d:
     os.makedirs(os.path.join(d, "daten"), exist_ok=True)
@@ -158,7 +158,7 @@ with tempfile.TemporaryDirectory() as d:
     alt = (alarm.BASIS, alarm.abfrage, alarm.modelllauf, alarm.warte_auf_netz,
            alarm.lauf_ort)
     alarm.BASIS = d
-    alarm.abfrage = test_abruf.falscher_abruf
+    alarm.abfrage = testdaten.falscher_abruf
     alarm.modelllauf = lambda m: "2026-01-01T00:00+00:00"
     alarm.warte_auf_netz = lambda *a_, **k_: None
     alarm.lauf_ort = lauf_ort_mit_stoerung
@@ -198,7 +198,7 @@ with tempfile.TemporaryDirectory() as d:
 
     alt = (alarm.BASIS, alarm.abfrage, alarm.modelllauf, alarm.warte_auf_netz)
     alarm.BASIS = d
-    alarm.abfrage = test_abruf.falscher_abruf
+    alarm.abfrage = testdaten.falscher_abruf
     alarm.modelllauf = lambda m: "2026-01-01T00:00+00:00"
     alarm.warte_auf_netz = lambda *a_, **k_: None
     sicher, sys.argv = sys.argv, ["alarm.py", "--konfig", kp,
