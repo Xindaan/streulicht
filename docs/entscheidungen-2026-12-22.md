@@ -1,9 +1,12 @@
 # Entscheidungsvorlagen 22.12.2026
 
-Kurzform: Frage · Optionen · Empfehlung. Antworten bitte in TASK.md bei der
-genannten Task-ID eintragen.
+Kurzform: Frage · Optionen · Empfehlung. **Entschieden vom Maintainer am
+24.12.2026: beide wie empfohlen, jeweils A.**
 
 ## 1. Passt das Erfolgskriterium zur neuen Fragelast? (T-0105)
+
+**Entscheidung: A**, mindestens 70 gueltige Noten bis 30.06.2027, darunter alle
+Alarmabende; zwei Stichprobenabende je Woche bleiben.
 
 **Frage:** Das Kriterium verlangt 100 gesehene, bewertete Abende bis
 30.06.2027. Heute sind es 29, es fehlen 71. Seit T-0105 wird an gewoehnlichen
@@ -28,6 +31,8 @@ nicht. **Kippt, wenn** dir vier Fragen je Woche nichts ausmachen, dann B
 (`bewertung_tage_pro_woche` auf 4).
 
 ## 2. Welche Monate setzt der Vormittagslauf aus? (T-0106)
+
+**Entscheidung: A**, November bis Januar.
 
 **Frage:** Entschieden war "im Winter aussetzen", und zwar in den Monaten, in
 denen er auf dem 18z-Lauf des Vortags rechnet. Das tut er aber in jedem Monat

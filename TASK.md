@@ -11,21 +11,6 @@ E2 Alarm · E3 Oberflaeche.
 
 ## Next
 
-### T-0105 Noten dort holen, wo sie zaehlen (Grundreview G2, 14.12.2026)
-Noten je Monat Aug 10, Sep 14, Okt 14, Nov 1, Dez 0; beide Alarmabende und die
-sieben hoechsten Vorhersagen ohne gueltige Note.
-- [x] Abenderinnerung kommt am Telefon an (Maintainer 14.12.2026).
-- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): an "auffaellig"/"selten"-Abenden immer mit normaler
-      Prioritaet fragen, sonst zwei Stichprobenabende je Woche (`gezogen`).
-- [x] 22.12.2026: `erinnerung.immer_fragen()` - Alarmabende und Stufe
-      "auffaellig"/"selten" immer mit Prioritaet "default"; sonst zwei
-      Stichprobenabende je Woche (`bewertung_tage_pro_woche` 7 -> 2), weiter
-      "low". Der Grund steht je Aufforderung im Zustand, damit eine spaetere
-      Auswertung die Schichten gewichten kann. Test `test_erinnerung.py`
-      Abschnitt 9, Negativproben schlagen an.
-- [ ] OFFEN (Maintainer): reichen zwei Stichprobenabende fuer das
-      Erfolgskriterium? Vorlage `docs/entscheidungen-2026-12-22.md` Nr. 1.
-
 ### T-0089 Namens-Leak im public Repo: Rest und Historie (04.11.2026)
 Aktueller Stand bereinigt (Klarname -> "Maintainer", Home-Pfad -> `~`), Guard
 `tools/public_push_guard.sh` als pre-push aktiv (README "Pre-Push-Guard").
@@ -657,6 +642,23 @@ Tatsachen. Offen:
 
 Aeltere Done-Eintraege (vor 2026-10-01): `docs/task_done_bis_2026-Q3.md`.
 
+### T-0105 Noten dort holen, wo sie zaehlen (Grundreview G2, 14.12.2026) -- **ERLEDIGT 24.12.2026**
+Noten je Monat Aug 10, Sep 14, Okt 14, Nov 1, Dez 0; beide Alarmabende und die
+sieben hoechsten Vorhersagen ohne gueltige Note.
+- [x] Abenderinnerung kommt am Telefon an (Maintainer 14.12.2026).
+- [x] ENTSCHIEDEN 14.12.2026 (Maintainer, woertlich: "Entscheidungen: Wie empfohlen. Abenderinnerung kommt noch an"): an "auffaellig"/"selten"-Abenden immer mit normaler
+      Prioritaet fragen, sonst zwei Stichprobenabende je Woche (`gezogen`).
+- [x] 22.12.2026: `erinnerung.immer_fragen()` - Alarmabende und Stufe
+      "auffaellig"/"selten" immer mit Prioritaet "default"; sonst zwei
+      Stichprobenabende je Woche (`bewertung_tage_pro_woche` 7 -> 2), weiter
+      "low". Der Grund steht je Aufforderung im Zustand, damit eine spaetere
+      Auswertung die Schichten gewichten kann. Test `test_erinnerung.py`
+      Abschnitt 9, Negativproben schlagen an.
+- [x] ENTSCHIEDEN 24.12.2026 (Maintainer, "Beide wie empfohlen"): zwei
+      Stichprobenabende bleiben, Erfolgskriterium 70 statt 100 gueltige Noten
+      bis 30.06.2027, darunter alle Alarmabende
+      (`docs/entscheidungen-2026-12-22.md` Nr. 1).
+
 ### T-0095 Tests: Geruest, Betriebsdaten, schwache Proben (21.11.2026) -- **ERLEDIGT 24.12.2026**
 - [x] Testdatensatz `skripte/testdaten.py`: kuenstliche Klimatologie, Zustand
       und Archiv aus einem echten Alarmlauf auf erfundenem Wetter, ohne
@@ -759,6 +761,9 @@ bei Vorlauf >= 1 sperrt den Abend fuer jeden spaeteren Push.
       Feb und Okt bis 4,4 h). Preis: ein Alarm kommt dann erst rund 2,5 h vor
       Sonnenuntergang statt 5,5 h (so am 18.12.). Test `test_lauffenster.py`
       Abschnitt 2 und 8.
+- [x] ENTSCHIEDEN 24.12.2026 (Maintainer, "Beide wie empfohlen"): Pause
+      November bis Januar bestaetigt (`docs/entscheidungen-2026-12-22.md` Nr. 2);
+      `konfig.json` steht auf [11, 12, 1].
 - [x] Gate 22.12.2026 ueber `fe6e422..4a5ea2f`: nichts blockierend. Behoben:
       ein Handlauf am Vortag zaehlt nicht mehr als Abendlauf
       (`vormittag_pausiert`), alte tmp-Reste harter Abbrueche werden beim

@@ -9,8 +9,8 @@ aussergewoehnlichen Sonnenuntergang in Berlin melden (belastbar ab etwa ein
 bis drei Tagen, weiter voraus nur Tendenz; T-0085) — und den Abend danach
 zeigen.
 
-Erfolgskriterium (Maintainer 14.12.2026, nach Vorschlag im Grundreview): Bis
-30.06.2027 liegen mindestens 100 gesehene, bewertete Abende vor, darunter alle
+Erfolgskriterium (Maintainer 14.12.2026, Zahl vom 24.12.2026): Bis
+30.06.2027 liegen mindestens 70 gesehene, bewertete Abende vor, darunter alle
 Alarmabende; die Bilanzseite zeigt Trefferquote (Treffer = Note >= 4) und
 Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
 
@@ -60,7 +60,7 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
 ## Termine
 
 - Fruehjahr 2027: Q fuer "auffaellig" (T-0101), s*/p* aus dem Livearchiv (T-0020).
-- 30.06.2027: Erfolgskriterium (100 gesehene, bewertete Abende).
+- 30.06.2027: Erfolgskriterium (70 gesehene, bewertete Abende).
 - Winter/Fruehjahr 2026/27: Vorlauf-Aussage (T-0085) neu messen.
 
 ## Letzte Done
