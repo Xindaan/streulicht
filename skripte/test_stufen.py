@@ -213,8 +213,11 @@ abende = {t: abend_e(p, a, m, heute.isoformat(), 3)
 abende[tage[-1]] = abend_e(0.10, None, r_hoch, heute.isoformat(), 3)
 erwartet = [f[3] for f in FAELLE] + ["auffaellig"]      # alt: Rang 0,90
 
+# Dazu ein Abend mit Median, aber ohne p: er gehoert auf keine der Seiten.
+ohne_p = (heute + timedelta(days=len(tage) + 1)).isoformat()
 d = testdaten.basis(testdaten.zustand(
-    abende, "%sT12:00+00:00" % heute.isoformat()))
+    dict(abende, **{ohne_p: abend_e(None, None, r_hoch, heute.isoformat())}),
+    "%sT12:00+00:00" % heute.isoformat()))
 
 # --- Prognoseseite: seite.main() gegen die Temp-Basis
 testdaten.baue(seite, d)
@@ -250,6 +253,18 @@ pruefe([f[4] for f in FAELLE] != [f[3] for f in FAELLE],
 pruefe("__SCHWELLEP__" not in html and "__QAUFF__" not in html
        and "mindestens 37&nbsp;%" in html and "mindestens 50&nbsp;%" in html,
        "Seitentext nennt die Grenzen aus den Konstanten (37 % und 50 %)")
+
+pruefe([m["tag"] for m in meta] == tage and sorted(stand) == tage,
+       "ein Abend ohne p fehlt auf Prognose- und Bewertungsseite")
+bester = int(re.search(r"BESTER=(\d+)", html).group(1))
+pruefe(meta[bester]["stufe"] == "selten"
+       and max(m["p"] for m in meta) > meta[bester]["p"],
+       "'Bester Abend' ist ein seltener, nicht der mit dem hoechsten Perzentil "
+       "(%s)" % meta[bester]["stufe"])
+pruefe(seite.bester_abend([{"klasse": "auffaellig", "p": 0.5},
+                           {"klasse": "auffaellig", "p": 0.7},
+                           {"klasse": "unauffaellig", "p": 0.9}]) == 1,
+       "bei gleicher Stufe entscheidet das Perzentil")
 
 print("\n=== 7. Zeilen ohne Memberanteil: alte Stufe, mit Vermerk")
 alte_zeile = nach_tag[tage[-1]]

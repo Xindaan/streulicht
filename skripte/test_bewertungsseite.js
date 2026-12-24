@@ -230,6 +230,24 @@ async function lauf(opt) {
   pruefe(hatPrognose, "Prognosezeile gefuellt: \""
          + u.el.qzahlen.textContent + "\"");
   pruefe(!!(u.el.qstufe.textContent || "").trim(), "Stufe gesetzt");
+  {
+    // Kein Modelllauf ueber der Schwelle: "< 6 %", nicht "0 %" (T-0093).
+    const heute = u.ctx._gesendet[0].tag;
+    const mitNull = js.replace(/const PROGNOSE\s*=\s*\{.*\};/,
+      () => "const PROGNOSE = " + JSON.stringify({[heute]: {
+        band: "", stufe: "unauffällig", klasse: "unauffaellig", p: 0.31,
+        wtext: "< 6 %"}}) + ";");
+    const n = umgebung({});
+    vm.createContext(n.ctx);
+    vm.runInContext(mitNull, n.ctx);
+    await new Promise(r => setTimeout(r, 10));
+    n.knoepfe[1].click();
+    await new Promise(r => setTimeout(r, 20));
+    pruefe(n.el.qzahlen.textContent ===
+           "31. Perzentil des Jahres · < 6 % Wahrscheinlichkeit",
+           "Prognosezeile uebernimmt den Text: \"" + n.el.qzahlen.textContent
+           + "\"");
+  }
 
   console.log("\n=== 1c. Vor der Abgabe steht die Prognose NICHT im Dokument");
   {

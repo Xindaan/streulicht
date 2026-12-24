@@ -28,6 +28,7 @@ import os
 import json as _json
 import re
 import sys
+from zoneinfo import ZoneInfo
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(BASIS, "skripte"))
@@ -127,9 +128,9 @@ def seiten(basis):
         # die Datei geschrieben hat (Aenderungszeit), nicht gegen "jetzt".
         bau_ts = os.path.getmtime(p)
         bau_jetzt = _dt.datetime.fromtimestamp(bau_ts, _dt.timezone.utc)
-        # seite.py zaehlt "heute" mit date.today(), also dem Kalendertag des
-        # Rechners zum Bauzeitpunkt.
-        bau_tag = _dt.date.fromtimestamp(bau_ts)
+        # seite.py zaehlt "heute" in der Zone des Ortes.
+        bau_tag = _dt.datetime.fromtimestamp(
+            bau_ts, ZoneInfo("Europe/Berlin")).date()
         pruefe(not re.findall(r"__[A-Z_]+__", html),
                "keine uebrigen Platzhalter (%s)"
                % (re.findall(r"__[A-Z_]+__", html) or "-"))
@@ -165,6 +166,16 @@ def seiten(basis):
         pruefe(html.count('class="rang"') == n_marken,
                "je Marke eine Rangzahl (%d/%d)"
                % (html.count('class="rang"'), n_marken))
+        # Die Zahl (18 px hoch) darf nicht in den Wochentag ragen, der 12 px
+        # unter der Achse beginnt - auch nicht bei Perzentil 0.
+        raenge = [seite.ACHSE_PX_GROSS * float(a) / 100 + int(vz + b)
+                  for a, vz, b in re.findall(
+                      r'class="rang" style="top:calc\(([\d.]+)% ([+-]) (\d+)px\)',
+                      html)]
+        pruefe(len(raenge) == n_marken
+               and max(raenge) + 18 <= seite.ACHSE_PX_GROSS + 12,
+               "keine Rangzahl auf dem Wochentag (tiefste Unterkante %.0f px, "
+               "Text ab %d px)" % (max(raenge) + 18, seite.ACHSE_PX_GROSS + 12))
         # Die Desktopmasse kommen aus tokens.css, nicht aus dem Stylesheet.
         for t in ("--breite-gross", "--rand-gross"):
             pruefe(("%s:" % t) in html and ("var(%s)" % t) in html,
@@ -252,6 +263,20 @@ def seiten(basis):
         html = open(p, encoding="utf-8").read()
         pruefe(not re.findall(r"__[A-Z_]+__", html),
                "keine uebrigen Platzhalter")
+        # Fuer jeden Abend der Prognoseseite steht hier dieselbe Aussage:
+        # "0 %" neben "< 6 %" war ein Widerspruch (T-0093).
+        prognose = json.loads(re.search(r"const PROGNOSE\s*=\s*(\{.*?\});\n",
+                                        html, re.S).group(1))
+        with open(os.path.join(basis, "web", "index.html"),
+                  encoding="utf-8") as f:
+            meta = json.loads(re.search(r"const META=(\[.*?\]), BESTER",
+                                        f.read(), re.S).group(1))
+        anders = [e["tag"] for e in meta
+                  if (prognose.get(e["tag"]) or {}).get("wtext") != e["wtext"]
+                  or prognose[e["tag"]]["stufe"] != e["stufe"]]
+        pruefe(bool(meta) and not anders,
+               "Stufe und Wahrscheinlichkeit wie auf der Prognoseseite, "
+               "%d Abende (%s)" % (len(meta), anders or "-"))
         # Quittung, Prioritaet und Blindheit vor der Abgabe prueft
         # test_bewertungsseite.js am laufenden Skript.
 

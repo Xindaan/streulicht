@@ -197,6 +197,29 @@ def vorwahl(eintraege, jetzt, heute_iso):
     return k
 
 
+def rang_top(y):
+    """CSS-Hoehe der Rangzahl zu einer Marke bei `y` Prozent der Achse.
+
+    Sie steht unter der Marke; ganz unten darueber, sonst liegt sie auf dem
+    Wochentag (Perzentil 0, rund jeder vierte Abend)."""
+    return "calc(%.3f%% %s)" % (y, "+ 14px" if y <= 92 else "- 32px")
+
+
+STUFENRANG = {"unauffaellig": 0, "auffaellig": 1, "selten": 2}
+
+
+def bester_abend(eintraege):
+    """Index des besten Abends: erst die Stufe, dann das Perzentil.
+
+    Die Stufe zaehlt Modelllaeufe, das Perzentil ordnet den mittleren ein;
+    beide koennen auseinanderlaufen.  Nach dem Perzentil allein hiess ein
+    "unauffaelliger" Abend "Bester Abend", obwohl ein "auffaelliger" im
+    Fenster lag (T-0093; 1 von 208 archivierten Laeufen, 17.10.2026)."""
+    return max(range(len(eintraege)),
+               key=lambda i: (STUFENRANG[eintraege[i]["klasse"]],
+                              eintraege[i]["p"]))
+
+
 def kurzmarke(d, erster):
     """Tageszahl auf der Achse - mit Monat nur beim ersten und am Monatsersten."""
     if erster or d.day == 1:
@@ -479,7 +502,8 @@ def datenstand(ort_name):
     return (zustand.get(ort_name) or {}).get("stand") or {}
 
 
-def prognose_eintraege(ort_name, perzentil, s_stern, schwelle_p=None):
+def prognose_eintraege(ort_name, perzentil, s_stern, schwelle_p=None,
+                       heute=None):
     """Die kommenden Abende aus daten/zustand.json - was der Alarm gerechnet hat.
 
     WARUM ZWEI ZAHLEN JE ABEND, und warum sie nicht dasselbe sind:
@@ -510,7 +534,7 @@ def prognose_eintraege(ort_name, perzentil, s_stern, schwelle_p=None):
     with open(zp) as f:
         zustand = json.load(f)
     abende = (zustand.get(ort_name) or {}).get("abende", {})
-    heute = date.today().isoformat()
+    heute = heute or date.today().isoformat()
     aus = []
     for t in sorted(abende):
         e = abende[t]
@@ -539,7 +563,7 @@ def prognose_eintraege(ort_name, perzentil, s_stern, schwelle_p=None):
                     "karte": karte_bild,
                     "band": band.svg(e["median"], s_stern, len(aus)),
                     "grund": satz(begruendung(e)),
-                    "wahrsch": e["p"], "vorlauf_h": e.get("dt_h"),
+                    "wahrsch": e["p"],
                     "n_member": e.get("n_member"),
                     "wtext": wahrsch_text(e["p"], e.get("n_member")),
                     "unter": untergang_ms(t),
@@ -742,7 +766,6 @@ body{margin:0;background:var(--papier);color:var(--tinte);
 @media (min-width:1000px){
  .rahmen{max-width:none;padding-bottom:72px}
  .nurgross{display:inline}
- .nurklein{display:none}
  .spalte{max-width:var(--breite-gross);margin:0 auto;
   padding:0 var(--rand-gross)}
 
@@ -1036,7 +1059,13 @@ def main():
     def perzentil(s):
         return stufen.rang(alle, s)
 
-    eintraege = prognose_eintraege(a.ort, perzentil, s_stern, schwelle_p)
+    # EINE Zone fuer Standzeile, Altersstreifen und "heute": die des Ortes.
+    # Die Standzeile nahm bis T-0093 die Zone des bauenden Rechners.
+    zone_name = (ort or {}).get("zeitzone", "Europe/Berlin")
+    zone = ZoneInfo(zone_name)
+    heute_iso = datetime.now(zone).date().isoformat()
+    eintraege = prognose_eintraege(a.ort, perzentil, s_stern, schwelle_p,
+                                   heute_iso)
     if not eintraege:
         print("Keine Prognose in daten/zustand.json - der Alarmlauf war "
               "noch nicht erfolgreich.", file=sys.stderr)
@@ -1047,9 +1076,8 @@ def main():
     # Abend, faellt die Wahl auf den letzten.
     # Nach dem Sonnenuntergang des heutigen Abends der naechste (Review
     # uiux#2); die Seite wiederholt die Regel im Browser mit dessen Uhr.
-    heute_iso = date.today().isoformat()
     gewaehlt = vorwahl(eintraege, datetime.now(timezone.utc), heute_iso)
-    bester = max(range(len(eintraege)), key=lambda i: eintraege[i]["p"])
+    bester = bester_abend(eintraege)
 
     n = len(eintraege)
     # Die Korpuszeile nennt eine DATUMSSPANNE, keine Vorlauftage.  Der
@@ -1077,7 +1105,7 @@ def main():
             # es nimmt Ortszeit an, gespeichert wird aber UTC.
             if g.tzinfo is None:
                 g = g.replace(tzinfo=timezone.utc)
-            g = g.astimezone()
+            g = g.astimezone(zone)
             teile.append("geholt %s, %s&nbsp;Uhr"
                          % (g.strftime("%d.%m."), g.strftime("%H:%M")))
         stand_text = " &#183; ".join(teile)
@@ -1104,12 +1132,12 @@ def main():
         'aria-label="%s, %s, %d. Perzentil">'
         '<i class="fahne" style="top:%.3f%%" aria-hidden="true"></i>'
         '<i class="punkt" style="top:%.3f%%" aria-hidden="true"></i>'
-        '<b class="rang" style="top:calc(%.3f%% + 14px)" '
+        '<b class="rang" style="top:%s" '
         'aria-hidden="true">%d.</b></button>'
         % (e["klasse"], " an" if i == gewaehlt else "", i,
            "true" if i == gewaehlt else "false", 0 if i == gewaehlt else -1,
            e["lang"], e["stufe"], round(e["p"] * 100),
-           y(e["p"]), y(e["p"]), y(e["p"]), round(e["p"] * 100))
+           y(e["p"]), y(e["p"]), rang_top(y(e["p"])), round(e["p"] * 100))
         for i, e in enumerate(eintraege))
     achsenfuss = "".join(
         '<div%s><div class="wt">%s</div><div class="dt">%s</div></div>'
@@ -1145,8 +1173,7 @@ def main():
         if g.tzinfo is None:
             g = g.replace(tzinfo=timezone.utc)
     jetzt = datetime.now(timezone.utc)
-    zone_name = (ort or {}).get("zeitzone", "Europe/Berlin")
-    veraltet = veraltet_streifen(g, jetzt, kfg, ZoneInfo(zone_name))
+    veraltet = veraltet_streifen(g, jetzt, kfg, zone)
     frische = frische_marken(g, jetzt, kfg, zone_name)
 
     # Push-Auskunft.  Das ist der Absatz, den die alte Seite nirgends hatte -
@@ -1183,8 +1210,7 @@ def main():
           "%s Uhr" % g["zeit"]]
 
     meta = json.dumps([{k: e[k] for k in ("tag", "lang", "p", "stufe",
-                                          "klasse", "zeit", "wahrsch",
-                                          "vorlauf_h", "wtext", "unter",
+                                          "klasse", "zeit", "wtext", "unter",
                                           "grund", "svg", "karte", "band")}
                        for e in eintraege], ensure_ascii=False)
 

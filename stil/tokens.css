@@ -45,8 +45,7 @@
      KORREKTUR 14.08.2026: hier stand "--gitter (3.51:1, erfuellt WCAG
      1.4.11)".  Die 3.51:1 gelten gegen --papier.  Auf --karte faellt
      derselbe Wert auf 2.84:1 und verfehlt die 3.0 - und genau dort lagen
-     die Schwellenlinien der Produktseite (.achse-karte hat
-     background:var(--karte)).  Ein Kontrastwert ohne die Flaeche, gegen
+     damals die Schwellenlinien der Produktseite.  Ein Kontrastwert ohne die Flaeche, gegen
      die er gemessen wurde, ist keine Angabe.
 
      --gitter ist deshalb auf #8e8e93 angehoben: 6.44:1 auf Papier,

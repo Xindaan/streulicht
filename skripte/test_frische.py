@@ -25,6 +25,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -75,10 +76,12 @@ print("b) seite.main() baut echte Seiten")
 
 
 def basis_mit(geholt):
-    heute = date.today()                 # kuenftige Abende, damit die Seite baut
+    # von gestern (gehoert nicht auf die Seite) bis in drei Tagen
+    heute = datetime.now(BERLIN).date()
     return testdaten.basis(testdaten.zustand(
         {(heute + timedelta(days=k)).isoformat():
-         testdaten.abend(0.2 * k, geholt[:10], k) for k in range(1, 4)},
+         testdaten.abend(0.2 * max(k, 0), geholt[:10], k)
+         for k in range(-1, 4)},
         geholt))
 
 
@@ -103,6 +106,30 @@ try:
            % waechter.geholt(html_frisch))
     pruefe(waechter.geholt(html_alt) == utc("2026-01-02T15:20"),
            "Meta auch auf der alten Seite")
+
+    # Standzeile und "heute" haengen am Ort, nicht am bauenden Rechner.  Die
+    # zwei aeussersten Zonen: zu jeder Uhrzeit hat mindestens eine davon einen
+    # anderen Kalendertag als Berlin.
+    def unter_zone(tz):
+        alt = os.environ.get("TZ")
+        os.environ["TZ"] = tz
+        time.tzset()
+        try:
+            h = baue(d_frisch)
+        finally:
+            os.environ.pop("TZ") if alt is None else os.environ.update(TZ=alt)
+            time.tzset()
+        return (re.search(r'class="stand">([^<]*)', h).group(1),
+                re.findall(r'"tag": "([\d-]+)"', h))
+    ost, west = unter_zone("Pacific/Kiritimati"), unter_zone("Etc/GMT+12")
+    soll = jetzt_echt.astimezone(BERLIN)
+    pruefe(all(soll.strftime("geholt %d.%m., %H:%M") in z[0]
+               for z in (ost, west)),
+           "Standzeile in Berliner Zeit, egal wo gebaut wird (%s)" % ost[0])
+    pruefe(ost[1] == west[1] and len(ost[1]) == 4
+           and ost[1][0] == soll.date().isoformat(),
+           "erster Abend ist der heutige in Berlin (%s, %s)"
+           % (ost[1][:1], west[1][:1]))
 
     # --- c) das Inline-Skript in node:vm ---------------------------------
     print("c) Clientpruefung in node:vm mit gesetzter Uhr")

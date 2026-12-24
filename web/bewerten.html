@@ -171,7 +171,6 @@
 <script>
 const TOPIC    = "__NTFY_BEWERTUNG__";
 const ORT      = "__ORT__";
-const ANZEIGE  = "__ANZEIGE__";
 const SEITE    = "__SEITE__";
 const PROGNOSE = __PROGNOSE__;
 const SONNE    = __SONNE__;
@@ -418,10 +417,8 @@ function freilegen(note, angekommen) {
   if (p) {
     document.getElementById("qband").innerHTML = p.band;
     st.textContent = p.stufe; st.className = "vstufe " + p.klasse;
-    const teile = [Math.round(p.p * 100) + ". Perzentil des Jahres"];
-    if (p.wahrsch !== null && p.wahrsch !== undefined)
-      teile.push(Math.round(p.wahrsch * 100) + " % Wahrscheinlichkeit");
-    zahlen.textContent = teile.join(" · ");
+    zahlen.textContent = Math.round(p.p * 100) + ". Perzentil des Jahres · "
+      + p.wtext + " Wahrscheinlichkeit";
     text.textContent = "Die Stufe zählt, wie viele Modellläufe den Abend so "
       + "sehen; das Perzentil ist der Rang des mittleren Modelllaufs im Jahr. "
       + "Jetzt gehört die Zahl dem Himmel und nicht der Vorhersage. Genau "

@@ -264,39 +264,6 @@ Fassungen bytegleich (gemessen), also nur Dopplung. Test
 - [x] `alarm.py:1406`, `:1447`, `:1518`, `:1538`: `setdefault` greift nur,
       wenn der Ort ganz fehlt; ein Ortseintrag ohne `alarme` gaebe KeyError.
 
-### T-0093 Seiten: Widersprueche, die eine Entscheidung brauchen (21.11.2026)
-- [ ] `web/bewerten.html:423` zeigt "0 % Wahrscheinlichkeit", die
-      Prognoseseite fuer denselben Abend "< 6 %" (`seite.py` `wahrsch_text`);
-      `bewertungsseite.prognosestand()` gibt `n_member` nicht mit.
-- [ ] "Bester Abend im Fenster" (`seite.py`, `max(..., key=...["p"])`) waehlt
-      nach dem Perzentil des Medians, die Stufe seit T-0084 nach dem Anteil
-      der Modelllaeufe: ein "unauffaelliger" Abend kann "Bester Abend" heissen.
-- [ ] Prognoseseite ueberspringt Abende ohne `p` ODER ohne `median`, die
-      Bewertungsseite nur ohne `median` (`bewertungsseite.py:65`). Im
-      Zustand vom 21.11. kommt der Fall nicht vor (76 Abende, 0 mit median
-      ohne p).
-- [ ] Drei Zeitzonen-Quellen auf einer Seite: fest `Europe/Berlin`
-      (`lokalzeit`), Zone des Rechners (`astimezone()` in der Standzeile),
-      Zone aus der Konfig (Veraltet-Streifen); dazu `date.today()`. Gehoert
-      zur Ein-Ort-Grenze (T-0071).
-- [ ] `stil/tokens.css`: ohne Leser im Repo sind `--linie`, `--gitter-schwach`,
-      `--radius-tafel`, `--schatten-hover`, `--schatten-leiste`,
-      `--zeit-schnell`, `--breite`, `--breite-schmal`, `--breite-bild`,
-      `--s1` bis `--s7`; `:48` nennt eine Klasse `.achse-karte`, die es nicht
-      gibt. `seite.py` schreibt Token-Farben an sechs Stellen als feste
-      `rgba(...)`, `bisher.py` die Breite 720px. Vokabular oder Ballast?
-- [ ] `seite.py`: META traegt `wahrsch` und `vorlauf_h` in jede Seite, das
-      Seitenskript liest sie nicht; CSS-Regel `.nurklein` ohne Element.
-      `web/bewerten.html:174`: Konstante `ANZEIGE` unbenutzt, der Platzhalter
-      wird trotzdem gefuellt und geprueft.
-- [ ] `rueckschau.py`, `diagnose.py`, `absicht.py`: kein Aufrufer. Die ersten
-      beiden schreiben nicht atomar und mit eigenen Farben;
-      `rueckschau.py:101` beschriftet den Filter fest mit "0,63", gefiltert
-      wird mit s* aus der Konfig. Behalten als Handwerkzeug oder streichen?
-- [x] Entfaellt, Modus gestrichen (T-0106, 22.12.2026). `seite.py --rueckschau` schreibt nach `web/index.html`, also ueber die
-      Prognoseseite (gemessen im Sandkasten); im Betrieb ueberschreibt der
-      naechste Tick sie wieder.
-
 ### T-0094 Analyse- und Abrufskripte: Fehler und Dopplungen ohne Testdeckung (21.11.2026)
 **Seit 22.12.2026 liegen alle hier genannten Skripte ausser `klimatologie.py`
 in `archiv/` (T-0106), `wn3.py` auf dem Branch `park/wn3-2026-12`; Befunde
@@ -641,6 +608,26 @@ Tatsachen. Offen:
 ## Done
 
 Aeltere Done-Eintraege (vor 2026-10-01): `docs/task_done_bis_2026-Q3.md`.
+
+### T-0093 Seiten: Widersprueche (21.11.2026) -- **ERLEDIGT 24.12.2026**
+Nachgemessen am Schnappschuss vom 24.12. (82 Abende, 208 Archivlaeufe).
+- [x] "0 %" auf der Bewertungsseite gegen "< 6 %" auf der Prognoseseite: traf
+      alle zehn Abende. Beide nehmen jetzt den Text aus `seite.wahrsch_text`.
+- [x] "Bester Abend im Fenster": erst die Stufe, bei Gleichstand das Perzentil
+      (`seite.bester_abend`). Nach Perzentil allein hatte 1 von 208 Laeufen
+      einen "unauffaelligen" Besten neben einem "auffaelligen" (17.10.2026).
+- [x] Beide Seiten zeigen nur Abende mit `p` UND `median` (im Zustand 0 Faelle).
+- [x] Standzeile, Altersstreifen und "heute" der Prognoseseite rechnen in der
+      Zone des Ortes statt in der des bauenden Rechners. Fest auf Berlin bleibt
+      `lokalzeit` samt Koordinaten (T-0071).
+- [x] Rangzahl lag bei Perzentil 0 auf dem Wochentag (breite Ansicht), steht
+      dort jetzt ueber der Marke (`seite.rang_top`).
+- [x] Ungelesenes entfernt: `wahrsch`/`vorlauf_h` in META, `.nurklein`,
+      Konstante `ANZEIGE` samt Platzhalter; `bisher.py` nimmt
+      `--breite-schmal`. Die uebrigen ungelesenen Tokens bleiben als Vokabular
+      des Hausstandards, die `rgba(...)`-Stellen sind Durchsichtigkeiten.
+- [x] `rueckschau.py`, `diagnose.py`, `absicht.py` liegen in `archiv/` (T-0106).
+- Negativproben: 8 Brueche, jeder schlaegt an.
 
 ### T-0105 Noten dort holen, wo sie zaehlen (Grundreview G2, 14.12.2026) -- **ERLEDIGT 24.12.2026**
 Noten je Monat Aug 10, Sep 14, Okt 14, Nov 1, Dez 0; beide Alarmabende und die

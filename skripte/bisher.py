@@ -419,7 +419,7 @@ body{margin:0;background:var(--papier);color:var(--tinte);
  .topbar-inhalt{display:flex;align-items:center;justify-content:space-between;
   height:56px;max-width:var(--breite-gross);margin:0 auto;
   padding:0 var(--rand-gross)}
- .inhalt{max-width:720px;margin:0 auto;padding:34px var(--rand-gross) 0}
+ .inhalt{max-width:var(--breite-schmal);margin:0 auto;padding:34px var(--rand-gross) 0}
  .bkarte{padding:20px}
  .zurueck{max-width:340px}
 }

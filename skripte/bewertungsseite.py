@@ -30,17 +30,18 @@ from datetime import time as dtzeit
 
 import band  # noqa: E402
 import stufen  # noqa: E402
+from seite import wahrsch_text  # noqa: E402
 from sonnen.geometrie import sonnenuntergang  # noqa: E402
 from zustandsdatei import schreibe_text  # noqa: E402
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VORLAGE = os.path.join(BASIS, "web", "bewerten.html")
-PLATZHALTER = ("__NTFY_BEWERTUNG__", "__ORT__", "__ANZEIGE__", "__SEITE__",
+PLATZHALTER = ("__NTFY_BEWERTUNG__", "__ORT__", "__SEITE__",
                "__PROGNOSE__", "__PROGNOSESEITE__", "__SONNE__")
 
 
 def prognosestand(ort_name, s_stern, schwelle_p=None):
-    """{tag: {band, stufe, klasse, p, wahrsch}} - was der Alarm gerechnet hat.
+    """{tag: {band, stufe, klasse, p, wtext}} - was der Alarm gerechnet hat.
 
     Die Stufe kommt aus skripte/stufen.py, wie auf der Prognoseseite (T-0084):
     nach dem Anteil der Modelllaeufe, nicht nach dem Rang des Medians.
@@ -62,13 +63,13 @@ def prognosestand(ort_name, s_stern, schwelle_p=None):
     aus = {}
     for i, t in enumerate(sorted(abende)):
         e = abende[t]
-        if e.get("median") is None:
-            continue
+        if e.get("p") is None or e.get("median") is None:
+            continue                       # dieselbe Auswahl wie seite.py
         rang = stufen.rang(alle, e["median"])
         name, klasse, _ = stufen.stufe_eintrag(e, rang, schwelle_p)
         aus[t] = {"band": band.svg(e["median"], s_stern, i),
                   "stufe": name, "klasse": klasse,
-                  "p": round(rang, 4), "wahrsch": e.get("p")}
+                  "p": round(rang, 4), "wtext": wahrsch_text(e["p"], e.get("n_member"))}
     return aus
 
 
@@ -110,7 +111,6 @@ def erzeuge(ort, vorlage):
     seite = vorlage
     for schluessel, wert in (
             ("__NTFY_BEWERTUNG__", ort["ntfy_bewertung"]),
-            ("__ANZEIGE__", ort.get("anzeige", ort["name"])),
             ("__SEITE__", ort.get("_seite", "")),
             ("__PROGNOSESEITE__", ort.get("_prognoseseite", "")),
             ("__PROGNOSE__", ort.get("_prognose", "{}")),
