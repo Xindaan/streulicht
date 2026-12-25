@@ -1,6 +1,6 @@
 # STATE
 
-Stand 24.12.2026. Langtext bis 13.10.: `docs/state_archiv_2026-10-21.md` (wortgleich).
+Stand 25.12.2026. Langtext bis 13.10.: `docs/state_archiv_2026-10-21.md` (wortgleich).
 
 ## Ziel
 
@@ -20,7 +20,7 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
   `betrieb/*.plist`, Interpreter `.venv/bin/python3`) plus GitHub-Action
   `.github/workflows/waechter.yml` (alle 6 h). Modell `ecmwf_ifs025`.
 - Pruefung: `.claude/skills/verify` (ein Befehl, ~30 s, ohne Netz, ohne Push).
-  Teststand 24.12.: 988 Python-Pruefungen in 32 Dateien + 65 JS gruen; ohne
+  Teststand 25.12.: 988 Python-Pruefungen in 32 Dateien + 65 JS gruen; ohne
   Betriebsdaten (`--ohne-daten`) 933 + 65.
 - Grundreview 14.12. umgesetzt (T-0100, T-0102 bis T-0107): Bilanzseite rechnet,
   Alarm hoerbar erst am Tag selbst (davor leise Tendenz), Noten an auffaelligen
@@ -30,10 +30,8 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
   (-0,26 bis +0,62, n = 19).
 - Analyse-Skripte liegen in `archiv/`, WeatherNext 3 auf dem lokalen Branch
   `park/wn3-2026-12`.
-- Der Code vom 22.12. ist in main und ausgeliefert; Abendlauf 23.12. sauber
-  (75 s, 11 Abende, kein Push), Vormittagslauf blieb wie gewollt aus.
-- Nicht gemergt: Branch `claude/grundreview-t0102-t0107-e38941` mit T-0093,
-  T-0095 und den Entscheidungen vom 24.12.
+- Der Code vom 24.12. (T-0093, T-0095, Entscheidungen) ist in main, gepusht
+  und ausgeliefert (`gh-pages` 25.12. 01:00); Verify 25.12. gruen.
 - Repo ist PUBLIC, pre-push-Guard aktiv (`tools/install_push_guard.sh`).
 
 ## Live-Risiken / Stolpersteine
@@ -48,16 +46,14 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
 ## Bei Dir
 
 - Noten abgeben, vor allem an Abenden mit "auffaellig"/"selten".
-- Freigabe zum Merge und Push des Branches vom 24.12.
 - `gardena-wetter` in Historie/TASK/Review-Doku (T-0089);
   Repo-Secret `NTFY_WAECHTER` (T-0075); Topic `ntfy_erinnerung` (T-0077,
   Erinnerung laeuft ueber das oeffentliche Topic); `sicherung_ordner` (T-0081).
 
 ## Next actions
 
-1. Branch vom 24.12. mergen und ausliefern, sobald freigegeben.
-2. T-0096: Widersprueche der README bereinigen.
-3. T-0094: Befunde zu `klimatologie.py` pruefen (Rest liegt im Archiv).
+1. T-0096: Widersprueche der README bereinigen.
+2. T-0094: Befunde zu `klimatologie.py` pruefen (Rest liegt im Archiv).
 
 ## Termine
 
@@ -67,9 +63,9 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
 
 ## Letzte Done
 
+- 25.12.2026 Branch vom 24.12. in main, ausgeliefert, Verify gruen.
 - 24.12.2026 T-0093: Prognose- und Bewertungsseite sagen dasselbe.
 - 24.12.2026 T-0095: alle Tests laufen ohne Betriebsdaten.
 - 24.12.2026 T-0105/T-0106: Kriterium 70 Noten, Winterpause bestaetigt.
 - 22.12.2026 T-0091/T-0092: Lauftag in Ortszeit, eigene tmp-Datei je Schreiber.
-- 22.12.2026 T-0100/T-0106: Nachtlauf weg, Winterpause, WN3 geparkt, `archiv/`.
 <!-- snapshot-ende -->
