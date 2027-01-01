@@ -1,6 +1,6 @@
 # STATE
 
-Stand 25.12.2026. Langtext bis 13.10.: `docs/state_archiv_2026-10-21.md` (wortgleich).
+Stand 01.01.2027. Langtext bis 13.10.: `docs/state_archiv_2026-10-21.md` (wortgleich).
 
 ## Ziel
 
@@ -16,12 +16,13 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
 
 ## Status
 
+- T-0108: Pro Abend teilen sich Bewertung und Schnitt die Zellzuordnung.
+
 - Betrieb: vier launchd-Agenten (alarm, bewertung, erinnerung, seite;
   `betrieb/*.plist`, Interpreter `.venv/bin/python3`) plus GitHub-Action
   `.github/workflows/waechter.yml` (alle 6 h). Modell `ecmwf_ifs025`.
 - Pruefung: `.claude/skills/verify` (ein Befehl, ~30 s, ohne Netz, ohne Push).
-  Teststand 25.12.: 988 Python-Pruefungen in 32 Dateien + 65 JS gruen; ohne
-  Betriebsdaten (`--ohne-daten`) 933 + 65.
+  Voller Lauf am 01.01.2027 mit drei Seiten, 996 Python- und 65 JS-Pruefungen bestanden.
 - Grundreview 14.12. umgesetzt (T-0100, T-0102 bis T-0107): Bilanzseite rechnet,
   Alarm hoerbar erst am Tag selbst (davor leise Tendenz), Noten an auffaelligen
   Abenden immer erfragt, Nachtlauf weg, Vormittagslauf ruht November bis Januar.
@@ -63,9 +64,10 @@ Alarmrate gegen die Monatsklimatologie mit Unsicherheit.
 
 ## Letzte Done
 
+- 01.01.2027 T-0108: Weniger wiederholte Arbeit im Vorhersagelauf.
+
 - 25.12.2026 Branch vom 24.12. in main, ausgeliefert, Verify gruen.
 - 24.12.2026 T-0093: Prognose- und Bewertungsseite sagen dasselbe.
 - 24.12.2026 T-0095: alle Tests laufen ohne Betriebsdaten.
 - 24.12.2026 T-0105/T-0106: Kriterium 70 Noten, Winterpause bestaetigt.
-- 22.12.2026 T-0091/T-0092: Lauftag in Ortszeit, eigene tmp-Datei je Schreiber.
 <!-- snapshot-ende -->

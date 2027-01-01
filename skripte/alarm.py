@@ -689,6 +689,50 @@ def deckle_pass2(neu, karte, abende, grenze):
     return set(rang[:grenze])
 
 
+def werte_abend(t, info, kfg, mem, karte, feld):
+    """Bewertung und Vertikalschnitt aus denselben Zellen nach Pass 2."""
+    i = info["schritt"]
+    wind = kfg.get("advektion", True)
+    namen = {s: [feldname("cloud_cover_" + s, m) for m in mem]
+             for s in SCHICHTEN}
+    ziele = {}
+    feld_seite = {}
+    for punkt, (la, lo) in info["punkte"].items():
+        schluessel = "%d/%d" % (round(la / 0.5), round(lo / 0.5))
+        eintrag = feld_seite.setdefault(schluessel, {})
+        original = None if wind else zelle(la, lo)
+        for schicht in SCHICHTEN:
+            z = karte.get((t, schicht, punkt)) if wind else original
+            daten = feld.get(z)
+            if daten is None:
+                continue
+            # Die Modellreihen bleiben im Abruf. Pro Punkt und Schicht
+            # reicht ein Verweis, auch bei vielen Ensemblemitgliedern.
+            ziele[punkt[0], punkt[1], schicht] = daten
+            vals = []
+            for name in namen[schicht]:
+                reihe = daten.get(name)
+                if reihe is not None and i < len(reihe) and reihe[i] is not None:
+                    vals.append(reihe[i])
+            if vals:
+                vals.sort()
+                # Wie bisher der obere der beiden mittleren Werte.
+                eintrag[schicht] = vals[len(vals) // 2]
+
+    werte = []
+    for j in range(len(mem)):
+        def hole(d, dv, schicht, _j=j):
+            daten = ziele.get((d, dv, schicht))
+            if daten is None:
+                return None
+            reihe = daten.get(namen[schicht][_j])
+            if reihe is None or i >= len(reihe) or reihe[i] is None:
+                return None
+            return reihe[i] / 100.0
+        werte.append(score(hole))
+    return werte, feld_seite
+
+
 def lauf_ort(ort, kfg, jetzt):
     """Die Abende dieses Ortes rechnen.  `jetzt` ist der Bezugszeitpunkt.
 
@@ -869,48 +913,7 @@ def lauf_ort(ort, kfg, jetzt):
                   "Advektion waere die Zahl still falsch"
                   % (t, ", ".join(info["ohne_wind"])))
             continue
-        i = info["schritt"]
-        werte = []
-        for m in mem:
-            def hole(d, dv, schicht, _i=i, _m=m, _t=t):
-                z = (karte.get((_t, schicht, (d, dv))) if kfg.get("advektion", True)
-                     else zelle(*info["punkte"][(d, dv)]))
-                e = feld.get(z)
-                if e is None:
-                    return None
-                r = e.get(feldname("cloud_cover_%s" % schicht, _m))
-                if r is None or _i >= len(r) or r[_i] is None:
-                    return None
-                return r[_i] / 100.0
-            s, det = score(hole)
-            werte.append((s, det))
-
-        # Wolkenfeld fuer den Vertikalschnitt der Produktseite mitschreiben.
-        # Ohne das kann die Seite die Prognose zwar als Zahl zeigen, aber
-        # nicht als Bild - und das Bild ist der Punkt: es zeigt, WARUM.
-        # Gespeichert wird der MemberMEDIAN je Faecherpunkt und Schicht,
-        # umgeschluesselt auf das 0.5-Grad-Gitter, das schnitt.py erwartet.
-        # Rund 120 Zahlen je Abend.
-        feld_seite = {}
-        for (d_, dv_), (la_, lo_) in info["punkte"].items():
-            schluessel = "%d/%d" % (round(la_ / 0.5), round(lo_ / 0.5))
-            eintrag = feld_seite.setdefault(schluessel, {})
-            for schicht in SCHICHTEN:
-                vals = []
-                for m in mem:
-                    z_ = (karte.get((t, schicht, (d_, dv_)))
-                          if kfg.get("advektion", True) else zelle(la_, lo_))
-                    e_ = feld.get(z_)
-                    if e_ is None:
-                        continue
-                    r_ = e_.get(feldname("cloud_cover_%s" % schicht, m))
-                    if r_ is None or i >= len(r_) or r_[i] is None:
-                        continue
-                    vals.append(r_[i])
-                if vals:
-                    vals.sort()
-                    eintrag[schicht] = vals[len(vals) // 2]
-
+        werte, feld_seite = werte_abend(t, info, kfg, mem, karte, feld)
         v = verdichte(werte, kfg["schwelle_score"], klima)
         if v is None:
             print("   %s: KEIN Member mit Daten - Abend uebersprungen" % t,
